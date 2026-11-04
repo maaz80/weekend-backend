@@ -500,8 +500,8 @@ export const clearCourseLiveClass = async (req) => {
                     }
                }
 
-               // 3. FINALLY: Deactivate live class status in database
-               c.liveClass.active = false;
+               // 3. Remove the ended schedule from the course. Any recording is stored separately above.
+               c.liveClass = null;
           };
 
           if (coursesDoc && coursesDoc.course) {

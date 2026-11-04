@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { createErpToken, verifyErpToken } from "../middleware/erpAuth.js";
 
 const safeCompare = (receivedValue, expectedValue) => {
   const received = Buffer.from(receivedValue || "");
@@ -22,20 +23,17 @@ export const loginErp = async (req, res) => {
     }
 
     const inputUser = username.trim().toLowerCase();
-    const isUserValid = inputUser === erpUsername.toLowerCase() || inputUser === "erpadmin" || inputUser === "weekenderp";
+    const isUserValid = inputUser === erpUsername.toLowerCase() || inputUser === "erpadmin";
 
     if (!isUserValid || !safeCompare(password, erpPassword)) {
       return res.status(401).json({ success: false, error: "Invalid ERP username or password." });
     }
 
-    // Create a 30-day authenticated session token
-    const tokenPayload = {
+    // Create a secure cryptographically signed 30-day JWT token
+    const token = createErpToken({
       role: "erp_admin",
-      user: erpUsername,
-      portal: "erp",
-      exp: Date.now() + 30 * 24 * 60 * 60 * 1000
-    };
-    const token = Buffer.from(JSON.stringify(tokenPayload)).toString("base64");
+      user: erpUsername
+    });
 
     return res.status(200).json({
       success: true,
@@ -61,10 +59,10 @@ export const verifyToken = async (req, res) => {
     }
 
     const token = authHeader.split(" ")[1];
-    const decoded = JSON.parse(Buffer.from(token, "base64").toString("utf8"));
+    const decoded = verifyErpToken(token);
 
-    if (decoded.exp && decoded.exp < Date.now()) {
-      return res.status(401).json({ success: false, error: "Token expired" });
+    if (!decoded) {
+      return res.status(401).json({ success: false, error: "Invalid or expired token" });
     }
 
     return res.status(200).json({ success: true, valid: true, user: decoded });

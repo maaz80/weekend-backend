@@ -17,13 +17,13 @@ import {
   getUserInformation,
   markUserInformationReviewed
 } from "../controllers/crmUserInformationController.js";
-import { requireCrmAdmin } from "../middleware/crmAuth.js";
+import { requireCrmAdmin, requireCrmAuth } from "../middleware/crmAuth.js";
 
 const router = express.Router();
 
 // CRM Permissions routes
-router.get("/permissions", getCrmPermissions);
-router.put("/permissions", updateCrmPermissions);
+router.get("/permissions", requireCrmAuth, getCrmPermissions);
+router.put("/permissions", requireCrmAdmin, updateCrmPermissions);
 
 // Applicant profiles are restricted to authenticated CRM administrators.
 router.get("/user-information/count", requireCrmAdmin, getNewUserInformationCount);
@@ -31,19 +31,19 @@ router.get("/user-information", requireCrmAdmin, getUserInformation);
 router.patch("/user-information/:userId/review", requireCrmAdmin, markUserInformationReviewed);
 
 // Lead Analytics & Sync routes
-router.get("/analytics", getAnalytics);
-router.post("/sync", syncExistingLeads);
+router.get("/analytics", requireCrmAuth, getAnalytics);
+router.post("/sync", requireCrmAdmin, syncExistingLeads);
 
-// Main CRUD routes
-router.get("/", getLeads);
-router.post("/", createLead);
-router.get("/:id", getLeadById);
-router.put("/:id", updateLead);
-router.delete("/:id", deleteLead);
+// Main CRUD routes (Protected for CRM Users)
+router.get("/", requireCrmAuth, getLeads);
+router.post("/", requireCrmAuth, createLead);
+router.get("/:id", requireCrmAuth, getLeadById);
+router.put("/:id", requireCrmAuth, updateLead);
+router.delete("/:id", requireCrmAdmin, deleteLead);
 
 // Specialized Lead actions
-router.patch("/:id/status", updateLeadStatus);
-router.post("/:id/notes", addLeadNote);
-router.post("/:id/followup", scheduleFollowUp);
+router.patch("/:id/status", requireCrmAuth, updateLeadStatus);
+router.post("/:id/notes", requireCrmAuth, addLeadNote);
+router.post("/:id/followup", requireCrmAuth, scheduleFollowUp);
 
 export default router;

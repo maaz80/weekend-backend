@@ -44,11 +44,15 @@ import {
   getGmailStatus
 } from "../controllers/erpOmnichannelController.js";
 import erpAuthRoutes from "./erpAuthRoutes.js";
+import { requireErpAuth } from "../middleware/erpAuth.js";
 
 const router = express.Router();
 
-// Authentication Routes
+// Authentication Routes (Public login & token verify)
 router.use("/auth", erpAuthRoutes);
+
+// Protect all ERP data endpoints with ERP Authentication Middleware
+router.use(requireErpAuth);
 
 // Stats & Dashboard
 router.get("/stats", getErpStats);

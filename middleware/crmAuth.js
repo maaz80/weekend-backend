@@ -66,3 +66,21 @@ export const requireCrmAdmin = (req, res, next) => {
      req.crmUser = payload;
      return next();
 };
+
+
+export const requireCrmAuth = (req, res, next) => {
+     if (!getCrmTokenSecret()) {
+          return res.status(503).json({ error: "CRM token signing is not configured." });
+     }
+
+     const authorization = req.get("authorization") || "";
+     const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+     const payload = verifyCrmToken(token);
+
+     if (!payload) {
+          return res.status(401).json({ error: "Unauthorized CRM request. Please log in." });
+     }
+
+     req.crmUser = payload;
+     return next();
+};

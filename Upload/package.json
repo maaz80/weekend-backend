@@ -1,0 +1,49 @@
+{
+  "name": "weekend-ux-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "build": "echo 'No build step'"
+  },
+  "dependencies": {
+    "axios": "^1.20.0",
+    "bcryptjs": "^2.4.3",
+    "cloudinary": "^2.10.0",
+    "cookie-parser": "^1.4.6",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-mongo-sanitize": "^2.2.0",
+    "express-rate-limit": "^8.6.2",
+    "helmet": "^8.3.0",
+    "imapflow": "^2.4.0",
+    "jsonwebtoken": "^9.0.2",
+    "mailparser": "^3.9.38",
+    "mongoose": "^8.4.1",
+    "multer": "^2.5.0",
+    "multer-storage-cloudinary": "^4.0.0",
+    "next": "file:./mocks/next",
+    "nodemailer": "^10.1.4",
+    "otp-generator": "^4.0.1",
+    "qs": "^6.16.1"
+  },
+  "overrides": {
+    "body-parser": "^2.4.0",
+    "qs": "$qs",
+    "multer": "$multer",
+    "nodemailer": "$nodemailer",
+    "brace-expansion": "^5.0.12",
+    "ip-address": "^10.7.4",
+    "follow-redirects": "^1.16.1",
+    "proxy-addr": "^2.0.8",
+    "multer-storage-cloudinary": {
+      "cloudinary": "$cloudinary"
+    }
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.3"
+  }
+}

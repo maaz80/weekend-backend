@@ -52,27 +52,18 @@ export const loginCrm = async (req, res) => {
     const isAdminUser =
       inputUser === adminUsername ||
       inputUser === "crmadmin" ||
-      inputUser === "weekendcrm" ||
       inputUser === "admin";
 
-    const isAdminPassValid =
-      safeCompare(inputPass, adminPassword) ||
-      safeCompare(inputPass, "Crm@1234567890") ||
-      safeCompare(inputPass, "WeekendUxCRM@1234567890");
+    const isAdminPassValid = safeCompare(inputPass, adminPassword);
 
     // Check if input matches Caller/Staff
     const isCallerUser =
       inputUser === callerUsername ||
       inputUser === "caller" ||
       inputUser === "counselor" ||
-      inputUser === "staff" ||
-      inputUser === "telecaller";
+      inputUser === "staff";
 
-    const isCallerPassValid =
-      safeCompare(inputPass, callerPassword) ||
-      safeCompare(inputPass, "Caller@123") ||
-      safeCompare(inputPass, "WeekendCaller@123") ||
-      isAdminPassValid; // Allow admin password as fallback if role is caller
+    const isCallerPassValid = safeCompare(inputPass, callerPassword);
 
     let authenticatedRole = null;
     let displayName = "";
