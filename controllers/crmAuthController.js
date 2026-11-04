@@ -15,7 +15,8 @@ const DEFAULT_PERMISSIONS = {
   deleteLead: true,
   updateStatus: true,
   addNotes: true,
-  scheduleFollowup: true
+  scheduleFollowup: true,
+  userInformation: true
 };
 
 const safeCompare = (receivedValue, expectedValue) => {

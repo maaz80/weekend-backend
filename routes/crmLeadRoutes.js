@@ -25,10 +25,10 @@ const router = express.Router();
 router.get("/permissions", requireCrmAuth, getCrmPermissions);
 router.put("/permissions", requireCrmAdmin, updateCrmPermissions);
 
-// Applicant profiles are restricted to authenticated CRM administrators.
-router.get("/user-information/count", requireCrmAdmin, getNewUserInformationCount);
-router.get("/user-information", requireCrmAdmin, getUserInformation);
-router.patch("/user-information/:userId/review", requireCrmAdmin, markUserInformationReviewed);
+// Applicant profiles are accessible to authenticated CRM users (controlled by userInformation permission toggle)
+router.get("/user-information/count", requireCrmAuth, getNewUserInformationCount);
+router.get("/user-information", requireCrmAuth, getUserInformation);
+router.patch("/user-information/:userId/review", requireCrmAuth, markUserInformationReviewed);
 
 // Lead Analytics & Sync routes
 router.get("/analytics", requireCrmAuth, getAnalytics);
