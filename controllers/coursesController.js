@@ -22,6 +22,9 @@ export const getCourses = async (req) => {
                     hero: [{
                          startheading: "Explore Our",
                          endheading: "Courses",
+                         image: "/images/courses-hero-graphic.png",
+                         heroImage: "/images/courses-hero-graphic.png",
+                         alt: "Explore Our Courses Graphic"
                     }],
                     course: [
                          {
@@ -247,7 +250,15 @@ export const updateCourses = async (req) => {
                               console.log(`Course image uploaded successfully: ${updateData.course[i].image}`);
                          }
 
-                         const certificationImageFile = formData.get(`course_${i}_certificationImage`);
+                         // Course Hero Graphic Image
+                          const heroImageFile = formData.get(`courseHeroImage_${i}`) || formData.get(`course_${i}_heroImage`);
+                          if (heroImageFile) {
+                               console.log(`Uploading course hero image for index ${i}...`);
+                               updateData.course[i].heroImage = await uploadToCloudinary(heroImageFile, "courses/hero");
+                               console.log(`Course hero image uploaded successfully: ${updateData.course[i].heroImage}`);
+                          }
+
+                          const certificationImageFile = formData.get(`course_${i}_certificationImage`);
                          if (certificationImageFile && typeof certificationImageFile === "object" && typeof certificationImageFile.arrayBuffer === "function") {
                               updateData.course[i].certificationImage = await uploadToCloudinary(certificationImageFile, "courses/certifications");
                          }
@@ -319,6 +330,22 @@ export const updateCourses = async (req) => {
                }
 
                // Handle global case study image uploads if present
+               // Handle Courses page hero graphic upload if present
+               const pageHeroImageFile = formData.get("pageHeroImage") || formData.get("heroImage") || formData.get("hero_image");
+               if (pageHeroImageFile && typeof pageHeroImageFile === "object" && typeof pageHeroImageFile.arrayBuffer === "function") {
+                    console.log("Uploading Courses page hero graphic...");
+                    const uploadedHeroUrl = await uploadToCloudinary(pageHeroImageFile, "courses/hero");
+                    if (!updateData.hero || !Array.isArray(updateData.hero)) {
+                         updateData.hero = [{}];
+                    }
+                    if (!updateData.hero[0]) {
+                         updateData.hero[0] = {};
+                    }
+                    updateData.hero[0].image = uploadedHeroUrl;
+                    updateData.hero[0].heroImage = uploadedHeroUrl;
+                    console.log(`Courses page hero graphic uploaded: ${uploadedHeroUrl}`);
+               }
+
                if (updateData.caseStudies && Array.isArray(updateData.caseStudies.items)) {
                     for (let j = 0; j < updateData.caseStudies.items.length; j++) {
                          const caseStudyFile = formData.get(`globalCaseStudy_${j}`) || formData.get(`caseStudy_${j}`);
@@ -347,6 +374,19 @@ export const updateCourses = async (req) => {
           let courses = await Courses.findOne();
           if (!courses) {
                courses = new Courses();
+          }
+
+          // Preserve existing hero image if none uploaded and not explicitly cleared
+          if (updateData.hero && Array.isArray(updateData.hero) && updateData.hero[0]) {
+               if (!updateData.hero[0].image && courses.hero?.[0]?.image) {
+                    updateData.hero[0].image = courses.hero[0].image;
+               }
+               if (!updateData.hero[0].heroImage && courses.hero?.[0]?.heroImage) {
+                    updateData.hero[0].heroImage = courses.hero[0].heroImage;
+               }
+               if (!updateData.hero[0].alt && courses.hero?.[0]?.alt) {
+                    updateData.hero[0].alt = courses.hero[0].alt;
+               }
           }
 
           if (updateData.hero !== undefined) courses.hero = updateData.hero;

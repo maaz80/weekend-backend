@@ -2,12 +2,14 @@ import Footer from "../models/Footer.js";
 import connectDB from "../config/db.js";
 import { NextResponse } from "next/server";
 import { triggerFrontendBuild } from "../services/deployService.js";
+import { uploadToCloudinary } from "../config/cloudinary.js";
+import mongoose from "mongoose";
 
 // GET ALL FOOTER COLUMNS
 export const getFooterColumns = async (req) => {
      try {
           await connectDB();
-          const columns = await Footer.find({ isGlobal: { $ne: true } }).sort({ order: 1 }).lean();
+          const columns = await Footer.find({ isGlobal: mongoose.trusted({ $ne: true }) }).sort({ order: 1 }).lean();
           const response = NextResponse.json(columns);
           // response.headers.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
           return response;
@@ -33,6 +35,25 @@ export const getFooterGlobalSettings = async (req) => {
                          { itemname: "Privacy Policy", itempath: "/privacy-policy" },
                          { itemname: "Contact us", itempath: "/contact-us" }
                     ],
+                    navigationTitle: "Explore",
+                    floatingWidgets: {
+                         whatsapp: {
+                              enabled: true,
+                              phoneNumber: "919311500424",
+                              defaultMessage: "Hi, I came from the website and want to enquire about Weekend UX courses.",
+                              iconImage: ""
+                         },
+                         backToTop: { enabled: true, iconName: "BsChevronUp" }
+                    },
+                    quickAccessBar: {
+                         enabled: true,
+                         showCall: true,
+                         showLiveChat: true,
+                         phoneNumber: "919599272764",
+                         callDesktopLabel: "Call us at +91 95992 72764",
+                         callMobileLabel: "Call Now",
+                         liveChatLabel: "Live Chat"
+                    },
                     socials: [
                          { icon: "SiFacebook", path: "https://www.facebook.com/weekendux/" },
                          { icon: "FaInstagram", path: "https://www.instagram.com/weekendux1/" },
@@ -47,6 +68,7 @@ export const getFooterGlobalSettings = async (req) => {
                     locationContact: {
                          title: "",
                          address: "",
+                         addresses: [],
                          phone: "",
                          email: ""
                     },
@@ -69,17 +91,63 @@ export const getFooterGlobalSettings = async (req) => {
 export const updateFooterGlobalSettings = async (req) => {
      try {
           await connectDB();
-          const { navigation, socials, buttonname, buttontitle, copyright, card, locationContact } = await req.json();
+          const isMultipart = req.headers.get("content-type")?.includes("multipart/form-data");
+          let payload;
+          let whatsappIconFile;
+          if (isMultipart) {
+               const formData = await req.formData();
+               payload = JSON.parse(formData.get("settings") || "{}");
+               whatsappIconFile = formData.get("whatsappIcon");
+          } else {
+               payload = await req.json();
+          }
+          const { navigation, navigationTitle, floatingWidgets, quickAccessBar, socials, buttonname, buttontitle, copyright, card, locationContact } = payload;
+          const savedAddresses = Array.isArray(locationContact?.addresses)
+               ? locationContact.addresses.filter((address) => typeof address === "string" && address.trim())
+               : (locationContact?.address?.trim() ? [locationContact.address] : []);
+          const savedFloatingWidgets = {
+               whatsapp: {
+                    enabled: floatingWidgets?.whatsapp?.enabled !== false,
+                    phoneNumber: floatingWidgets?.whatsapp?.phoneNumber ?? "919311500424",
+                    defaultMessage: floatingWidgets?.whatsapp?.defaultMessage ?? "Hi, I came from the website and want to enquire about Weekend UX courses.",
+                    iconImage: floatingWidgets?.whatsapp?.iconImage || ""
+               },
+               backToTop: {
+                    enabled: floatingWidgets?.backToTop?.enabled !== false,
+                    iconName: floatingWidgets?.backToTop?.iconName || "BsChevronUp"
+               }
+          };
+          if (whatsappIconFile) {
+               savedFloatingWidgets.whatsapp.iconImage = await uploadToCloudinary(whatsappIconFile, "footer/whatsapp");
+          }
+          const savedQuickAccessBar = {
+               enabled: quickAccessBar?.enabled !== false,
+               showCall: quickAccessBar?.showCall !== false,
+               showLiveChat: quickAccessBar?.showLiveChat !== false,
+               phoneNumber: quickAccessBar?.phoneNumber ?? "919599272764",
+               callDesktopLabel: quickAccessBar?.callDesktopLabel ?? "Call us at +91 95992 72764",
+               callMobileLabel: quickAccessBar?.callMobileLabel ?? "Call Now",
+               liveChatLabel: quickAccessBar?.liveChatLabel ?? "Live Chat"
+          };
           const updated = await Footer.findOneAndUpdate(
                { isGlobal: true },
                {
                     navigation: navigation || [],
+                    navigationTitle: navigationTitle || "Explore",
+                    floatingWidgets: savedFloatingWidgets,
+                    quickAccessBar: savedQuickAccessBar,
                     socials: socials || [],
                     buttonname: buttonname || "",
                     buttontitle: buttontitle || "",
                     copyright: copyright || "",
                     card: card || { title: "", buttonName: "" },
-                    locationContact: locationContact || { title: "", address: "", phone: "", email: "" }
+                    locationContact: locationContact
+                         ? {
+                              ...locationContact,
+                              addresses: savedAddresses,
+                              address: locationContact.address || savedAddresses[0] || ""
+                         }
+                         : { title: "", address: "", addresses: [], phone: "", email: "" }
                },
                { new: true, upsert: true }
           );

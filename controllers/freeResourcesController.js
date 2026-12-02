@@ -6,9 +6,18 @@ import { uploadToCloudinary } from "../config/cloudinary.js";
 
 const defaultContent = {
      hero: {
-          subheading: "Free Resources",
-          heading: "Explore Free UI/UX Design Resources",
-          buttonText: "Explore Resources"
+          badge: "✓",
+          subheading: "FREE RESOURCES",
+          eyebrow: "FREE RESOURCES",
+          startheading: "FREE UI/UX",
+          midheading: "DESIGN RESOURCES",
+          endheading: "",
+          heading: "FREE UI/UX DESIGN RESOURCES",
+          description: "Templates, checklists and practice files from our mentors, built for people who learn by doing.",
+          buttonText: "EXPLORE RESOURCES",
+          buttonLink: "#featured-resources",
+          image: "/images/free-resources-hero-graphic.png",
+          backgroundImage: "/images/free-resources-hero-graphic.png"
      },
      featuredResources: {
           eyebrow: "Featured",
@@ -36,7 +45,22 @@ export const getFreeResources = async () => {
      try {
           await connectDB();
           const data = await FreeResources.findOne().lean();
-          return NextResponse.json(data || defaultContent);
+          if (!data) return NextResponse.json(defaultContent);
+          return NextResponse.json({
+               ...defaultContent,
+               ...data,
+               hero: { ...defaultContent.hero, ...data.hero },
+               featuredResources: {
+                    ...defaultContent.featuredResources,
+                    ...data.featuredResources,
+                    courseSlugs: Array.isArray(data.featuredResources?.courseSlugs) ? data.featuredResources.courseSlugs : defaultContent.featuredResources.courseSlugs
+               },
+               popularTutorials: {
+                    ...defaultContent.popularTutorials,
+                    ...data.popularTutorials,
+                    tutorials: Array.isArray(data.popularTutorials?.tutorials) ? data.popularTutorials.tutorials : defaultContent.popularTutorials.tutorials
+               }
+          });
      } catch (error) {
           return NextResponse.json({ error: error.message }, { status: 500 });
      }
@@ -64,11 +88,26 @@ export const updateFreeResources = async (req) => {
           }
 
           if (formData) {
+               const heroFile = formData.get("heroImage") || formData.get("hero_image") || formData.get("image");
+               if (heroFile && typeof heroFile === "object" && typeof heroFile.arrayBuffer === "function") {
+                    const uploadedHeroUrl = await uploadToCloudinary(heroFile, "free-resources/hero");
+                    hero.image = uploadedHeroUrl;
+                    hero.backgroundImage = uploadedHeroUrl;
+               }
+
                for (let index = 0; index < popularTutorials.tutorials.length; index++) {
                     const imageFile = formData.get(`tutorialImage_${index}`);
                     if (imageFile && typeof imageFile === "object" && typeof imageFile.arrayBuffer === "function") {
                          popularTutorials.tutorials[index].image = await uploadToCloudinary(imageFile, "free-resources/tutorials");
                     }
+               }
+          }
+
+          if (hero) {
+               if (hero.image && !hero.backgroundImage) hero.backgroundImage = hero.image;
+               if (hero.backgroundImage && !hero.image) hero.image = hero.backgroundImage;
+               if (hero.startheading && hero.midheading && !hero.heading) {
+                    hero.heading = `${hero.startheading} ${hero.midheading} ${hero.endheading || ""}`.trim();
                }
           }
 

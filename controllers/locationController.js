@@ -144,6 +144,7 @@ export const addItem = async (req, { params }) => {
 
           let parsedData = {};
           let imageFile = null;
+          let heroImageFile = null;
 
           try {
                const reqClone = req.clone();
@@ -153,6 +154,7 @@ export const addItem = async (req, { params }) => {
                     const dataStr = formData.get("data");
                     parsedData = dataStr ? JSON.parse(dataStr) : {};
                     imageFile = formData.get("image");
+                    heroImageFile = formData.get("heroImage");
                } else {
                     parsedData = await reqClone.json();
                }
@@ -165,6 +167,11 @@ export const addItem = async (req, { params }) => {
                imageUrl = await uploadToCloudinary(imageFile, "location");
           }
 
+          let heroImageUrl = parsedData.heroImage || parsedData.hero?.[0]?.heroImage || parsedData.hero?.[0]?.image || "";
+          if (heroImageFile) {
+               heroImageUrl = await uploadToCloudinary(heroImageFile, "locations/hero");
+          }
+
           const slug = slugifyText(parsedData.slug || parsedData.hero?.[0]?.slug || parsedData.title || "item");
 
           // Check duplicate slug within this group's items
@@ -175,15 +182,28 @@ export const addItem = async (req, { params }) => {
                return NextResponse.json({ error: "Item slug already exists in this location group" }, { status: 400 });
           }
 
+          const itemTitle = parsedData.title || parsedData.hero?.[0]?.title || "";
+
           const newItem = {
+               title: itemTitle,
+               slug: slug,
                hero: [{
-                    title: parsedData.title || parsedData.hero?.[0]?.title || "",
+                    title: itemTitle,
                     seotitle: parsedData.seoTitle || parsedData.hero?.[0]?.seotitle || "",
                     seodescription: parsedData.seoDescription || parsedData.hero?.[0]?.seodescription || "",
                     slug: slug,
-                    heading: parsedData.heroHeading || parsedData.hero?.[0]?.heading || "",
-                    buttonName: parsedData.heroButton || parsedData.hero?.[0]?.buttonName || ""
+                    heading: parsedData.heroHeading || parsedData.heading || parsedData.hero?.[0]?.heading || "",
+                    buttonName: parsedData.heroButton || parsedData.buttonName || parsedData.hero?.[0]?.buttonName || "EXPLORE PROGRAMS",
+                    badge: parsedData.badge || parsedData.hero?.[0]?.badge || "✓",
+                    subheading: parsedData.subheading || parsedData.hero?.[0]?.subheading || "",
+                    startheading: parsedData.startheading || parsedData.hero?.[0]?.startheading || "",
+                    midheading: parsedData.midheading || parsedData.hero?.[0]?.midheading || "",
+                    endheading: parsedData.endheading || parsedData.hero?.[0]?.endheading || "",
+                    buttonLink: parsedData.buttonLink || parsedData.hero?.[0]?.buttonLink || "",
+                    image: heroImageUrl,
+                    heroImage: heroImageUrl
                }],
+               heroImage: heroImageUrl,
                content: parsedData.content || "",
                image: {
                     imageurl: imageUrl,
@@ -254,6 +274,7 @@ export const updateItem = async (req, { params }) => {
 
           let parsedData = {};
           let imageFile = null;
+          let heroImageFile = null;
 
           try {
                const reqClone = req.clone();
@@ -263,6 +284,7 @@ export const updateItem = async (req, { params }) => {
                     const dataStr = formData.get("data");
                     parsedData = dataStr ? JSON.parse(dataStr) : {};
                     imageFile = formData.get("image");
+                    heroImageFile = formData.get("heroImage");
                } else {
                     parsedData = await reqClone.json();
                }
@@ -275,6 +297,11 @@ export const updateItem = async (req, { params }) => {
                imageUrl = await uploadToCloudinary(imageFile, "location");
           }
 
+          let heroImageUrl = parsedData.heroImage || parsedData.hero?.[0]?.heroImage || location.items[itemIndex].hero?.[0]?.heroImage || location.items[itemIndex].hero?.[0]?.image || location.items[itemIndex].heroImage || "";
+          if (heroImageFile) {
+               heroImageUrl = await uploadToCloudinary(heroImageFile, "locations/hero");
+          }
+
           const slug = slugifyText(parsedData.slug || parsedData.hero?.[0]?.slug || parsedData.title || location.items[itemIndex].hero?.[0]?.slug || "item");
 
           // Check duplicate slug (excluding self)
@@ -285,16 +312,29 @@ export const updateItem = async (req, { params }) => {
                return NextResponse.json({ error: "Item slug already exists in this location group" }, { status: 400 });
           }
 
+          const prevHero = location.items[itemIndex].hero?.[0] || {};
+          const itemTitle = parsedData.title || parsedData.hero?.[0]?.title || prevHero.title || location.items[itemIndex].title || "";
           const updatedItem = {
                _id: itemId,
+               title: itemTitle,
+               slug: slug,
                hero: [{
-                    title: parsedData.title || parsedData.hero?.[0]?.title || location.items[itemIndex].hero?.[0]?.title || "",
-                    seotitle: parsedData.seoTitle || parsedData.hero?.[0]?.seotitle || location.items[itemIndex].hero?.[0]?.seotitle || "",
-                    seodescription: parsedData.seoDescription || parsedData.hero?.[0]?.seodescription || location.items[itemIndex].hero?.[0]?.seodescription || "",
+                    title: itemTitle,
+                    seotitle: parsedData.seoTitle || parsedData.hero?.[0]?.seotitle || prevHero.seotitle || "",
+                    seodescription: parsedData.seoDescription || parsedData.hero?.[0]?.seodescription || prevHero.seodescription || "",
                     slug: slug,
-                    heading: parsedData.heroHeading || parsedData.hero?.[0]?.heading || location.items[itemIndex].hero?.[0]?.heading || "",
-                    buttonName: parsedData.heroButton || parsedData.hero?.[0]?.buttonName || location.items[itemIndex].hero?.[0]?.buttonName || ""
+                    heading: parsedData.heroHeading || parsedData.heading || parsedData.hero?.[0]?.heading || prevHero.heading || "",
+                    buttonName: parsedData.heroButton || parsedData.buttonName || parsedData.hero?.[0]?.buttonName || prevHero.buttonName || "EXPLORE PROGRAMS",
+                    badge: parsedData.badge !== undefined ? parsedData.badge : (parsedData.hero?.[0]?.badge !== undefined ? parsedData.hero[0].badge : (prevHero.badge || "✓")),
+                    subheading: parsedData.subheading !== undefined ? parsedData.subheading : (parsedData.hero?.[0]?.subheading !== undefined ? parsedData.hero[0].subheading : (prevHero.subheading || "")),
+                    startheading: parsedData.startheading !== undefined ? parsedData.startheading : (parsedData.hero?.[0]?.startheading !== undefined ? parsedData.hero[0].startheading : (prevHero.startheading || "")),
+                    midheading: parsedData.midheading !== undefined ? parsedData.midheading : (parsedData.hero?.[0]?.midheading !== undefined ? parsedData.hero[0].midheading : (prevHero.midheading || "")),
+                    endheading: parsedData.endheading !== undefined ? parsedData.endheading : (parsedData.hero?.[0]?.endheading !== undefined ? parsedData.hero[0].endheading : (prevHero.endheading || "")),
+                    buttonLink: parsedData.buttonLink !== undefined ? parsedData.buttonLink : (parsedData.hero?.[0]?.buttonLink !== undefined ? parsedData.hero[0].buttonLink : (prevHero.buttonLink || "")),
+                    image: heroImageUrl,
+                    heroImage: heroImageUrl
                }],
+               heroImage: heroImageUrl,
                content: parsedData.content !== undefined ? parsedData.content : location.items[itemIndex].content,
                image: {
                     imageurl: imageUrl,

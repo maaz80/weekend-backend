@@ -12,6 +12,32 @@ const navbarSchema = new mongoose.Schema({
      dropdownName: String, //more
 
      loginButtonName: String,
+
+     mainLinks: {
+          type: [{ label: String, href: String }],
+          default: () => [
+               { label: "Home", href: "/" },
+               { label: "About Us", href: "/about-us" },
+               { label: "Blogs", href: "/blog" },
+               { label: "Contact Us", href: "/contact-us" }
+          ]
+     },
+
+     topBar: {
+          enabled: { type: Boolean, default: true },
+          phone: { type: String, default: "+91 9599272764" },
+          email: { type: String, default: "info@weekendux.in" },
+          socials: {
+               type: [{ icon: String, platform: String, path: String }],
+               default: () => [
+                    { icon: "SiFacebook", platform: "facebook", path: "https://www.facebook.com/weekendux/" },
+                    { icon: "FaInstagram", platform: "instagram", path: "https://www.instagram.com/weekendux1/" },
+                    { icon: "FaLinkedinIn", platform: "linkedin", path: "https://www.linkedin.com/in/weekend-ux-7b03212a8/" },
+                    { icon: "SiYoutube", platform: "youtube", path: "https://www.youtube.com/" },
+                    { icon: "FaXTwitter", platform: "x", path: "https://x.com/" }
+               ]
+          }
+     },
      
      authDecorativeImage: String,
 

@@ -18,6 +18,24 @@ export const getNavbar = async (req) => {
                     searchPlaceholder: "Search courses...",
                     dropdownName: "Courses",
                     loginButtonName: "Sign In",
+                    mainLinks: [
+                         { label: "Home", href: "/" },
+                         { label: "About Us", href: "/about-us" },
+                         { label: "Blogs", href: "/blog" },
+                         { label: "Contact Us", href: "/contact-us" }
+                    ],
+                    topBar: {
+                         enabled: true,
+                         phone: "+91 9599272764",
+                         email: "info@weekendux.in",
+                         socials: [
+                              { icon: "SiFacebook", platform: "facebook", path: "https://www.facebook.com/weekendux/" },
+                              { icon: "FaInstagram", platform: "instagram", path: "https://www.instagram.com/weekendux1/" },
+                              { icon: "FaLinkedinIn", platform: "linkedin", path: "https://www.linkedin.com/in/weekend-ux-7b03212a8/" },
+                              { icon: "SiYoutube", platform: "youtube", path: "https://www.youtube.com/" },
+                              { icon: "FaXTwitter", platform: "x", path: "https://x.com/" }
+                         ]
+                    },
                      moreItems: {
                           title: "More",
                           dropdown_items: [
@@ -61,6 +79,8 @@ export const updateNavbar = async (req) => {
           const logoFile = formData.get("logoImage") || formData.get("image");
           const moreItemsStr = formData.get("moreItems");
           const authDecorativeImageFile = formData.get("authDecorativeImage");
+          const topBarStr = formData.get("topBar");
+          const mainLinksStr = formData.get("mainLinks");
 
           let navbar = await Navbar.findOne();
           if (!navbar) {
@@ -75,6 +95,22 @@ export const updateNavbar = async (req) => {
                     navbar.moreItems = JSON.parse(moreItemsStr);
                } catch (e) {
                     console.error("Failed to parse moreItems:", e);
+               }
+          }
+          if (topBarStr !== null && topBarStr !== undefined) {
+               try {
+                    navbar.topBar = JSON.parse(topBarStr);
+               } catch (e) {
+                    console.error("Failed to parse topBar:", e);
+                    return NextResponse.json({ error: "Invalid top bar settings" }, { status: 400 });
+               }
+          }
+          if (mainLinksStr !== null && mainLinksStr !== undefined) {
+               try {
+                    navbar.mainLinks = JSON.parse(mainLinksStr);
+               } catch (e) {
+                    console.error("Failed to parse mainLinks:", e);
+                    return NextResponse.json({ error: "Invalid navigation links" }, { status: 400 });
                }
           }
 

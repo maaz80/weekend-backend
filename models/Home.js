@@ -3,16 +3,20 @@ import mongoose from "mongoose";
 const homeSchema = new mongoose.Schema({
      hero: {
           type: [{
-               title: String,
-               startheading: String,
-               midheading: String,
-               endheading: String,
-               points: {
-                    type: [String],
-                    default: []
+               badge: { type: String, default: "AI" },
+               title: { type: String, default: "" },
+               subheading: { type: String, default: "COURSE IN DELHI" },
+               startheading: { type: String, default: "LEARN AI" },
+               midheading: { type: String, default: "FROM BEGINNER" },
+               endheading: { type: String, default: "TO ADVANCED" },
+               description: {
+                    type: String,
+                    default: "Go from zero to job-ready with live, mentor-led AI training. Real projects, real tools, and 100% placement assistance."
                },
-               buttonName: String,
-               bgImage: String
+               buttonName: { type: String, default: "EXPLORE PROGRAMS" },
+               buttonLink: { type: String, default: "/courses" },
+               image: { type: String, default: "" },
+               bgImage: { type: String, default: "" }
           }],
           default: []
      },

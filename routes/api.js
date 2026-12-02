@@ -10,6 +10,7 @@ import crypto from "crypto";
 // Strict Rate Limiter for Authentication / Login Endpoints (Prevent Brute-Force & Credential Stuffing)
 const authLimiter = rateLimit({
      windowMs: 15 * 60 * 1000, // 15 minutes
+     limit: 10,
      max: 10, // Limit each IP to 10 attempts per window
      standardHeaders: true,
      legacyHeaders: false,
@@ -172,7 +173,7 @@ router.get("/deploy-check", (req, res) => {
 router.get("/about", makeExpressRoute(aboutController.getAbout));
 router.put("/about", requireAdminForWrites, upload.any(), makeExpressRoute(aboutController.updateAbout));
 router.get("/hire-from-us", makeExpressRoute(hireFromUsController.getHireFromUs));
-router.put("/hire-from-us", requireAdminForWrites, makeExpressRoute(hireFromUsController.updateHireFromUs));
+router.put("/hire-from-us", requireAdminForWrites, upload.any(), makeExpressRoute(hireFromUsController.updateHireFromUs));
 router.get("/free-resources", makeExpressRoute(freeResourcesController.getFreeResources));
 router.put("/free-resources", requireAdminForWrites, upload.any(), makeExpressRoute(freeResourcesController.updateFreeResources));
 router.get("/corporate-training", makeExpressRoute(corporateTrainingController.getCorporateTraining));
@@ -233,13 +234,13 @@ router.get("/courses/:idOrSlug", makeExpressRoute(coursesController.getCourseByS
 
 // 7. Disclaimer
 router.get("/disclaimer", makeExpressRoute(disclaimerController.getDisclaimer));
-router.put("/disclaimer", requireAdminForWrites, makeExpressRoute(disclaimerController.updateDisclaimer));
+router.put("/disclaimer", requireAdminForWrites, upload.any(), makeExpressRoute(disclaimerController.updateDisclaimer));
 
 // 8. Footer Columns
 router.get("/footer-columns", makeExpressRoute(footerController.getFooterColumns));
 router.post("/footer-columns", requireAdminForWrites, makeExpressRoute(footerController.createFooterColumn));
 router.get("/footer-columns/global", makeExpressRoute(footerController.getFooterGlobalSettings));
-router.put("/footer-columns/global", requireAdminForWrites, makeExpressRoute(footerController.updateFooterGlobalSettings));
+router.put("/footer-columns/global", requireAdminForWrites, upload.any(), makeExpressRoute(footerController.updateFooterGlobalSettings));
 router.put("/footer-columns/:id", requireAdminForWrites, makeExpressRoute(footerController.updateFooterColumn));
 router.delete("/footer-columns/:id", requireAdminForWrites, makeExpressRoute(footerController.deleteFooterColumn));
 
@@ -294,11 +295,11 @@ router.put("/pages/:pageId/seo", requireAdminForWrites, makeExpressRoute(pageSEO
 
 // 13. Policy
 router.get("/policy", makeExpressRoute(policyController.getPolicy));
-router.put("/policy", requireAdminForWrites, makeExpressRoute(policyController.updatePolicy));
+router.put("/policy", requireAdminForWrites, upload.any(), makeExpressRoute(policyController.updatePolicy));
 
 // 13.5. Terms & Conditions
 router.get("/terms", makeExpressRoute(termsController.getTerms));
-router.put("/terms", requireAdminForWrites, makeExpressRoute(termsController.updateTerms));
+router.put("/terms", requireAdminForWrites, upload.any(), makeExpressRoute(termsController.updateTerms));
 
 // 14. OTP
 router.post("/send-otp", otpRateLimit, makeExpressRoute(otpController.sendOTP));

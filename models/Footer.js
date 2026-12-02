@@ -25,6 +25,28 @@ const footerSchema = new mongoose.Schema({
                type: String
           }
      }],
+     navigationTitle: { type: String, default: "Explore" },
+     floatingWidgets: {
+          whatsapp: {
+               enabled: { type: Boolean, default: true },
+               phoneNumber: { type: String, default: "919311500424" },
+               defaultMessage: { type: String, default: "Hi, I came from the website and want to enquire about Weekend UX courses." },
+               iconImage: { type: String, default: "" }
+          },
+          backToTop: {
+               enabled: { type: Boolean, default: true },
+               iconName: { type: String, default: "BsChevronUp" }
+          }
+     },
+     quickAccessBar: {
+          enabled: { type: Boolean, default: true },
+          showCall: { type: Boolean, default: true },
+          showLiveChat: { type: Boolean, default: true },
+          phoneNumber: { type: String, default: "919599272764" },
+          callDesktopLabel: { type: String, default: "Call us at +91 95992 72764" },
+          callMobileLabel: { type: String, default: "Call Now" },
+          liveChatLabel: { type: String, default: "Live Chat" }
+     },
      card:{
           title:String,
           buttonName:String
@@ -32,6 +54,7 @@ const footerSchema = new mongoose.Schema({
      locationContact: {
           title: String,
           address: String,
+          addresses: [String],
           phone: String,
           email: String
      },

@@ -14,10 +14,18 @@ export const getAbout = async (req) => {
           if (!about) {
                const newAbout = new About({
                     hero: [{
-                         title: "We are Weekend UX",
-                         heading: "Designing a Better World Together",
-                         buttonName: "Learn More",
-                         bgImage: ""
+                         badge: "✓",
+                         subheading: "ABOUT WEEKEND UX",
+                         title: "ABOUT WEEKEND UX",
+                         startheading: "WHERE CREATIVE",
+                         midheading: "MINDS GET PRACTICAL",
+                         endheading: "",
+                         heading: "WHERE CREATIVE MINDS GET PRACTICAL",
+                         description: "A hands-on UI/UX design school built for people who learn by doing, not watching. Study on campus or online.",
+                         buttonName: "EXPLORE OUR COURSES",
+                         buttonLink: "/courses",
+                         image: "/images/about-hero-graphic.png",
+                         bgImage: "/images/about-hero-graphic.png"
                     }],
                     features: {
                          description: "Our core principles drive everything we build.",
@@ -72,13 +80,14 @@ export const updateAbout = async (req) => {
                const dataStr = formData.get("data");
                updateData = dataStr ? JSON.parse(dataStr) : {};
                
-               bgImageFile = formData.get("bgImage");
+               bgImageFile = formData.get("image") || formData.get("bgImage");
                if (bgImageFile) {
                     const url = await uploadToCloudinary(bgImageFile, "about");
                     if (updateData.hero && updateData.hero.length > 0) {
+                         updateData.hero[0].image = url;
                          updateData.hero[0].bgImage = url;
                     } else {
-                         updateData.hero = [{ bgImage: url }];
+                         updateData.hero = [{ image: url, bgImage: url }];
                     }
                }
 

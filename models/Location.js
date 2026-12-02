@@ -1,19 +1,30 @@
 import mongoose from "mongoose";
 
 const locationItemSchema = new mongoose.Schema({
+     title: String,
+     slug: String,
      hero: [{
           title: String,
           seotitle: String,
           seodescription: String,
           slug: String,
           heading: String,
-          buttonName: String
+          buttonName: String,
+          badge: { type: String, default: "✓" },
+          subheading: String,
+          startheading: String,
+          midheading: String,
+          endheading: String,
+          buttonLink: String,
+          image: String,
+          heroImage: String
      }],
      content: String,
      image: {
           imageurl: String,
           alt: String,
      },
+     heroImage: String,
      relatedBlogs: {
           title: String,
           startheading: String,

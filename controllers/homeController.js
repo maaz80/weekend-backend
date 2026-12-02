@@ -12,17 +12,16 @@ export const getHome = async (req) => {
           if (!home) {
                home = new Home({
                     hero: [{
-                         title: "UI/UX Design Agency",
-                         startheading: "Crafting",
-                         midheading: "Intelligent",
-                         endheading: "Experiences",
-                         points: [
-                              "We design user-centric digital products that convert.",
-                              "Collaborative hands-on design learning environment.",
-                              "Gain real world industry-relevant skills."
-                         ],
-                         buttonName: "Book a Call",
-                         bgImage: ""
+                         badge: "AI",
+                         subheading: "COURSE IN DELHI",
+                         startheading: "LEARN AI",
+                         midheading: "FROM BEGINNER",
+                         endheading: "TO ADVANCED",
+                         description: "Go from zero to job-ready with live, mentor-led AI training. Real projects, real tools, and 100% placement assistance.",
+                         buttonName: "EXPLORE PROGRAMS",
+                         buttonLink: "/courses",
+                         image: "/images/home-hero-slide-1.png",
+                         bgImage: "/images/home-hero-slide-1.png"
                     }],
                     features: {
                          description: "Our features describe what we do best.",
@@ -84,14 +83,16 @@ export const updateHome = async (req) => {
                formData = await req.formData();
                const dataStr = formData.get("data");
                updateData = dataStr ? JSON.parse(dataStr) : {};
-               bgImageFile = formData.get("bgImage");
+               bgImageFile = formData.get("image") || formData.get("bgImage");
 
                // Handle multiple images in the hero slides array
                if (updateData.hero && Array.isArray(updateData.hero)) {
                     for (let i = 0; i < updateData.hero.length; i++) {
-                         const imageFile = formData.get(`heroImage_${i}`);
+                         const imageFile = formData.get(`heroImage_${i}`) || formData.get(`image_${i}`);
                          if (imageFile) {
-                              updateData.hero[i].bgImage = await uploadToCloudinary(imageFile, "home");
+                              const uploadedUrl = await uploadToCloudinary(imageFile, "home");
+                              updateData.hero[i].image = uploadedUrl;
+                              updateData.hero[i].bgImage = uploadedUrl;
                          }
                     }
                }
@@ -102,9 +103,10 @@ export const updateHome = async (req) => {
           if (bgImageFile) {
                const uploadedUrl = await uploadToCloudinary(bgImageFile, "home");
                if (updateData.hero && updateData.hero.length > 0) {
+                    updateData.hero[0].image = uploadedUrl;
                     updateData.hero[0].bgImage = uploadedUrl;
                } else {
-                    updateData.hero = [{ bgImage: uploadedUrl }];
+                    updateData.hero = [{ image: uploadedUrl, bgImage: uploadedUrl }];
                }
           }
 

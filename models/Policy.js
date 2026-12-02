@@ -3,6 +3,11 @@ import mongoose from "mongoose";
 const policySchema = new mongoose.Schema({
      title: String,
      content: String,
+     hero: {
+          image: String,
+          heroImage: String,
+          alt: String
+     },
      relatedBlogs: {
           title: String,
           startheading: String,

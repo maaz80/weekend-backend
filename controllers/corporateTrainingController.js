@@ -6,11 +6,18 @@ import { uploadToCloudinary } from "../config/cloudinary.js";
 
 const defaultContent = {
      hero: {
-          eyebrow: "Corporate Training",
-          heading: "Upskill Your Workforce,\nAccelerate AI & Digital Readiness",
-          buttonText: "Start Your Journey",
+          badge: "✓",
+          subheading: "CORPORATE TRAINING",
+          eyebrow: "CORPORATE TRAINING",
+          startheading: "UPSKILL YOUR",
+          midheading: "WORKFORCE FOR AI",
+          endheading: "",
+          heading: "UPSKILL YOUR WORKFORCE FOR AI",
+          description: "Hands-on AI and digital design training for teams, delivered on-site or online and shaped around your tools.",
+          buttonText: "START YOUR JOURNEY",
           buttonLink: "/contact-us",
-          backgroundImage: "/images/weekend-ux-corporate-training-hero-bg.webp"
+          image: "/images/corporate-training-hero-graphic.png",
+          backgroundImage: "/images/corporate-training-hero-graphic.png"
      },
      trustedBy: {
           startheading: "Trusted",
@@ -112,6 +119,13 @@ export const updateCorporateTraining = async (req) => {
           }
 
           if (formData) {
+               const heroFile = formData.get("heroImage") || formData.get("hero_image") || formData.get("backgroundImage");
+               if (heroFile) {
+                    const uploadedHeroUrl = await uploadToCloudinary(heroFile, "corporate-training/hero");
+                    hero.image = uploadedHeroUrl;
+                    hero.backgroundImage = uploadedHeroUrl;
+               }
+
                for (let index = 0; index < trustedBy.partners.length; index++) {
                     const file = formData.get(`partnerImage_${index}`);
                     if (file) {

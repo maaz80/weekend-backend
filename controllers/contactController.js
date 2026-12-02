@@ -11,6 +11,11 @@ export const getContact = async (req) => {
           if (!contact) {
                contact = new Contact({
                     title: "Contact Us",
+                    hero: {
+                         image: "/images/contact-hero-graphic.svg",
+                         heroImage: "/images/contact-hero-graphic.svg",
+                         alt: "Contact Us Graphic"
+                    },
                     leftsection: {
                          image: "",
                          inquiries: {
@@ -57,6 +62,7 @@ export const updateContact = async (req) => {
           let updateData = {};
           let leftSectionImageFile = null;
           let mapImageFile = null;
+          let heroImageFile = null;
 
           if (contentType.includes("multipart/form-data")) {
                const formData = await req.formData();
@@ -65,16 +71,26 @@ export const updateContact = async (req) => {
                
                leftSectionImageFile = formData.get("leftSectionImage");
                mapImageFile = formData.get("mapImage");
+               heroImageFile = formData.get("pageHeroImage") || formData.get("heroImage") || formData.get("hero_image");
 
-               if (leftSectionImageFile) {
+               if (leftSectionImageFile && typeof leftSectionImageFile === "object" && typeof leftSectionImageFile.arrayBuffer === "function") {
                     const url = await uploadToCloudinary(leftSectionImageFile, "contact");
                     updateData.leftsection = updateData.leftsection || {};
                     updateData.leftsection.image = url;
                }
 
-               if (mapImageFile) {
+               if (mapImageFile && typeof mapImageFile === "object" && typeof mapImageFile.arrayBuffer === "function") {
                     const url = await uploadToCloudinary(mapImageFile, "contact");
                     updateData.mapimage = url;
+               }
+
+               if (heroImageFile && typeof heroImageFile === "object" && typeof heroImageFile.arrayBuffer === "function") {
+                    console.log("Uploading Contact page hero graphic...");
+                    const url = await uploadToCloudinary(heroImageFile, "contact/hero");
+                    if (!updateData.hero) updateData.hero = {};
+                    updateData.hero.image = url;
+                    updateData.hero.heroImage = url;
+                    console.log(`Contact page hero graphic uploaded: ${url}`);
                }
           } else {
                updateData = await req.json();
@@ -89,6 +105,20 @@ export const updateContact = async (req) => {
           if (updateData.leftsection !== undefined) contact.leftsection = updateData.leftsection;
           if (updateData.mapimage !== undefined) contact.mapimage = updateData.mapimage;
           if (updateData.relatedBlogs !== undefined) contact.relatedBlogs = updateData.relatedBlogs;
+
+          // Preserve existing hero image if none uploaded and not explicitly cleared
+          if (updateData.hero) {
+               if (!updateData.hero.image && contact.hero?.image) {
+                    updateData.hero.image = contact.hero.image;
+               }
+               if (!updateData.hero.heroImage && contact.hero?.heroImage) {
+                    updateData.hero.heroImage = contact.hero.heroImage;
+               }
+               if (!updateData.hero.alt && contact.hero?.alt) {
+                    updateData.hero.alt = contact.hero.alt;
+               }
+               contact.hero = updateData.hero;
+          }
 
           await contact.save();
           return NextResponse.json(contact);

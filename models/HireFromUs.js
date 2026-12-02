@@ -2,9 +2,18 @@ import mongoose from "mongoose";
 
 const hireFromUsSchema = new mongoose.Schema({
      hero: {
-          eyebrow: String,
-          heading: String,
-          buttonText: String,
+          badge: { type: String, default: "✓" },
+          subheading: { type: String, default: "HIRE FROM US" },
+          eyebrow: { type: String, default: "HIRE FROM US" },
+          startheading: { type: String, default: "HIRE JOB-READY" },
+          midheading: { type: String, default: "DESIGNERS AT ZERO COST" },
+          endheading: { type: String, default: "" },
+          heading: { type: String, default: "HIRE JOB-READY DESIGNERS AT ZERO COST" },
+          description: { type: String, default: "Curated, portfolio-ready candidates trained on real projects. Tell us the role and we'll shortlist for you." },
+          buttonText: { type: String, default: "START YOUR JOURNEY" },
+          buttonLink: { type: String, default: "/contact-us" },
+          image: { type: String, default: "/images/hire-from-us-hero-graphic.png" },
+          backgroundImage: { type: String, default: "/images/hire-from-us-hero-graphic.png" },
           intro: String,
           benefits: [String]
      },

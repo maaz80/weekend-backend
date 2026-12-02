@@ -1,8 +1,13 @@
 import mongoose from "mongoose";
 
 const disclaimerSchema = new mongoose.Schema({
-     title:String,
-    content:String,
+     title: String,
+     content: String,
+     hero: {
+          image: String,
+          heroImage: String,
+          alt: String
+     },
      relatedBlogs: {
           title: String,
           startheading: String,

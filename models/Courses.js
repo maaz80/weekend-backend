@@ -4,9 +4,13 @@ const coursesSchema = new mongoose.Schema({
      hero: [{
           startheading: String,
           endheading: String,
+          image: String,
+          heroImage: String,
+          alt: String,
      }],
      course: [{
           image: String,
+          heroImage: String,
           certificationImage: String,
           alt:String,
           title: String,

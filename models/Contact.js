@@ -2,6 +2,11 @@ import mongoose from "mongoose";
 
 const contactSchema = new mongoose.Schema({
      title: String,
+     hero: {
+          image: String,
+          heroImage: String,
+          alt: String
+     },
      leftsection: {
           image: String,
           inquiries: {
@@ -21,7 +26,7 @@ const contactSchema = new mongoose.Schema({
                }]
           }
      },
-     mapimage:String,
+     mapimage: String,
      relatedBlogs: {
           title: String,
           startheading: String,

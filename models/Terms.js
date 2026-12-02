@@ -3,6 +3,11 @@ import mongoose from "mongoose";
 const termsSchema = new mongoose.Schema({
      title: String,
      content: String,
+     hero: {
+          image: String,
+          heroImage: String,
+          alt: String
+     },
      relatedBlogs: {
           title: String,
           startheading: String,

@@ -22,7 +22,10 @@ export const getBlogs = async (req) => {
                const newBlogPage = new Blog({
                     hero: {
                          starttitle: "Our Latest",
-                         endtitle: "Blogs"
+                         endtitle: "Blogs",
+                         image: "/images/blogs-hero-graphic.png",
+                         heroImage: "/images/blogs-hero-graphic.png",
+                         alt: "Our Latest Blogs Graphic"
                     },
                     featuredblogs: {
                          starttitle: "Featured",
@@ -76,6 +79,11 @@ export const updateBlogPage = async (req) => {
                          if (imageFile) {
                               updateData.blogs[i].image = await uploadToCloudinary(imageFile, "blogs");
                          }
+
+                         const heroImageFile = formData.get(`blogHeroImage_${i}`) || formData.get(`blog_${i}_heroImage`);
+                         if (heroImageFile) {
+                              updateData.blogs[i].heroImage = await uploadToCloudinary(heroImageFile, "blogs/hero");
+                         }
                          
                          // Generate slug if not present
                          if (updateData.blogs[i].title && !updateData.blogs[i].slug) {
@@ -97,6 +105,29 @@ export const updateBlogPage = async (req) => {
                          }
                     }
                }
+               if (updateData.reviewerTemplates && Array.isArray(updateData.reviewerTemplates)) {
+                    for (let i = 0; i < updateData.reviewerTemplates.length; i++) {
+                         const avatarFile = formData.get(`templateReviewerAvatar_${i}`) || formData.get(`reviewerTemplateAvatar_${i}`);
+                         if (avatarFile) {
+                              const avatarUrl = await uploadToCloudinary(avatarFile, "blog-reviewers");
+                              if (!avatarUrl) {
+                                   throw new Error(`Reviewer image upload failed for template ${i + 1}: Cloudinary returned no image URL.`);
+                              }
+                              updateData.reviewerTemplates[i].avatar = avatarUrl;
+                         }
+                    }
+               }
+
+               // Handle Blogs page hero graphic upload if present
+               const pageHeroImageFile = formData.get("pageHeroImage") || formData.get("heroImage") || formData.get("hero_image");
+               if (pageHeroImageFile && typeof pageHeroImageFile === "object" && typeof pageHeroImageFile.arrayBuffer === "function") {
+                    console.log("Uploading Blogs page hero graphic...");
+                    const uploadedHeroUrl = await uploadToCloudinary(pageHeroImageFile, "blogs/hero");
+                    if (!updateData.hero) updateData.hero = {};
+                    updateData.hero.image = uploadedHeroUrl;
+                    updateData.hero.heroImage = uploadedHeroUrl;
+                    console.log(`Blogs page hero graphic uploaded: ${uploadedHeroUrl}`);
+               }
           } else {
                updateData = await req.json();
                if (updateData.blogs && Array.isArray(updateData.blogs)) {
@@ -115,11 +146,28 @@ export const updateBlogPage = async (req) => {
                blogPage = new Blog();
           }
 
+          // Preserve existing hero image if none uploaded and not explicitly cleared
+          if (updateData.hero) {
+               if (!updateData.hero.image && blogPage.hero?.image) {
+                    updateData.hero.image = blogPage.hero.image;
+               }
+               if (!updateData.hero.heroImage && blogPage.hero?.heroImage) {
+                    updateData.hero.heroImage = blogPage.hero.heroImage;
+               }
+               if (!updateData.hero.alt && blogPage.hero?.alt) {
+                    updateData.hero.alt = blogPage.hero.alt;
+               }
+          }
+
           if (updateData.hero !== undefined) blogPage.hero = updateData.hero;
           if (updateData.featuredblogs !== undefined) blogPage.featuredblogs = updateData.featuredblogs;
           if (updateData.authorTemplates !== undefined) {
                blogPage.authorTemplates = updateData.authorTemplates;
                blogPage.markModified("authorTemplates");
+          }
+          if (updateData.reviewerTemplates !== undefined) {
+               blogPage.reviewerTemplates = updateData.reviewerTemplates;
+               blogPage.markModified("reviewerTemplates");
           }
           if (updateData.blogs !== undefined) blogPage.blogs = updateData.blogs;
 
@@ -189,12 +237,37 @@ export const createBlog = async (req) => {
                }
                author.avatar = avatarUrl;
           }
+
+          // Reviewer is sent as serialized JSON object
+          const reviewerStr = formData.get("reviewer");
+          const reviewer = reviewerStr ? JSON.parse(reviewerStr) : {};
+          const reviewerAvatarFile = formData.get("reviewerAvatar");
+          if (reviewerAvatarFile) {
+               const avatarUrl = await uploadToCloudinary(reviewerAvatarFile, "blog-reviewers");
+               if (!avatarUrl) {
+                    throw new Error("Reviewer avatar upload failed: Cloudinary returned no image URL.");
+               }
+               reviewer.avatar = avatarUrl;
+          }
           
           const imageFile = formData.get("image");
           let imageUrl = "";
           if (imageFile) {
                imageUrl = await uploadToCloudinary(imageFile, "blogs");
           }
+
+          const heroImageFile = formData.get("heroImage");
+          let heroImageUrl = formData.get("heroImageUrl") || "";
+          if (heroImageFile && typeof heroImageFile === "object" && typeof heroImageFile.arrayBuffer === "function") {
+               heroImageUrl = await uploadToCloudinary(heroImageFile, "blogs/hero");
+          }
+
+          const category = formData.get("category") || "UI UX DESIGN";
+          const badge = formData.get("badge") || "✓";
+          const heroStartHeading = formData.get("heroStartHeading") || "";
+          const heroMidHeading = formData.get("heroMidHeading") || "";
+          const overview = formData.get("overview") || "";
+          const buttonText = formData.get("buttonText") || "READ ARTICLE";
 
           const options = { month: 'short', day: 'numeric', year: 'numeric' };
           author.updatedDate = `Updated ${new Date().toLocaleDateString('en-US', options)}`;
@@ -226,6 +299,13 @@ export const createBlog = async (req) => {
 
           const newBlogItem = {
                image: imageUrl,
+               heroImage: heroImageUrl,
+               category: category,
+               badge: badge,
+               heroStartHeading: heroStartHeading,
+               heroMidHeading: heroMidHeading,
+               overview: overview,
+               buttonText: buttonText,
                alt: alt || title,
                title,
                seotitle: seotitle || title,
@@ -237,6 +317,7 @@ export const createBlog = async (req) => {
                featured: featured,
                faq: faq,
                author: author,
+               reviewer: reviewer,
                schemas: schemas
           };
 
@@ -313,6 +394,24 @@ export const updateBlog = async (req, { params }) => {
                };
           }
 
+          const reviewerStr = formData.get("reviewer");
+          if (reviewerStr) {
+               const reviewer = JSON.parse(reviewerStr);
+               const existingReviewer = existingBlog.reviewer?.toObject?.() || existingBlog.reviewer || {};
+               existingBlog.reviewer = { ...existingReviewer, ...reviewer };
+          }
+          const reviewerAvatarFile = formData.get("reviewerAvatar");
+          if (reviewerAvatarFile) {
+               const avatarUrl = await uploadToCloudinary(reviewerAvatarFile, "blog-reviewers");
+               if (!avatarUrl) {
+                    throw new Error("Reviewer avatar upload failed: Cloudinary returned no image URL.");
+               }
+               existingBlog.reviewer = {
+                    ...(existingBlog.reviewer?.toObject?.() || existingBlog.reviewer || {}),
+                    avatar: avatarUrl
+               };
+          }
+
           // Automatically set/update the updatedDate to current date (e.g. Jul 30, 2026)
           if (!existingBlog.author) existingBlog.author = {};
           const options = { month: 'short', day: 'numeric', year: 'numeric' };
@@ -355,9 +454,38 @@ export const updateBlog = async (req, { params }) => {
                existingBlog.image = await uploadToCloudinary(imageFile, "blogs");
           }
 
+          const heroImageFile = formData.get("heroImage");
+          if (heroImageFile && typeof heroImageFile === "object" && typeof heroImageFile.arrayBuffer === "function") {
+               existingBlog.heroImage = await uploadToCloudinary(heroImageFile, "blogs/hero");
+          } else {
+               const heroImageUrl = formData.get("heroImageUrl");
+               if (heroImageUrl !== null && heroImageUrl !== undefined) {
+                    existingBlog.heroImage = heroImageUrl;
+               }
+          }
+
+          const category = formData.get("category");
+          if (category !== null && category !== undefined) existingBlog.category = category;
+
+          const badge = formData.get("badge");
+          if (badge !== null && badge !== undefined) existingBlog.badge = badge;
+
+          const heroStartHeading = formData.get("heroStartHeading");
+          if (heroStartHeading !== null && heroStartHeading !== undefined) existingBlog.heroStartHeading = heroStartHeading;
+
+          const heroMidHeading = formData.get("heroMidHeading");
+          if (heroMidHeading !== null && heroMidHeading !== undefined) existingBlog.heroMidHeading = heroMidHeading;
+
+          const overview = formData.get("overview");
+          if (overview !== null && overview !== undefined) existingBlog.overview = overview;
+
+          const buttonText = formData.get("buttonText");
+          if (buttonText !== null && buttonText !== undefined) existingBlog.buttonText = buttonText;
+
           // Mark nested array path as modified
           blogPage.markModified('blogs');
           blogPage.markModified(`blogs.${blogIndex}.author`);
+          blogPage.markModified(`blogs.${blogIndex}.reviewer`);
           await blogPage.save();
 
           await triggerFrontendBuild("Blog", blogPage.blogs[blogIndex]?._id);
