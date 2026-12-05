@@ -1,10 +1,11 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
+import multer from "multer";
 import upload from "../middleware/multer.js";
 import { requireAdmin, requireAdminForWrites } from "../middleware/adminAuth.js";
 import { sanitizeRequest } from "../middleware/security.js";
 import { otpRateLimit } from "../middleware/otpRateLimit.js";
-import { protectUser } from "../middleware/userAuth.js";
+import { protectUser, optionalProtectUser } from "../middleware/userAuth.js";
 import crypto from "crypto";
 
 // Strict Rate Limiter for Authentication / Login Endpoints (Prevent Brute-Force & Credential Stuffing)
@@ -17,6 +18,50 @@ const authLimiter = rateLimit({
      validate: { xForwardedForHeader: false },
      message: { error: "Too many login/auth attempts from this IP, please try again after 15 minutes." }
 });
+
+const aiChatLimiter = rateLimit({
+     windowMs: 15 * 60 * 1000,
+     max: process.env.NODE_ENV === "production" ? 45 : 500,
+     standardHeaders: true,
+     legacyHeaders: false,
+     validate: { xForwardedForHeader: false },
+     handler: (req, res) => {
+          return res.status(200).json({
+               success: true,
+               fallback: true,
+               reply: "You've sent quite a few messages in a short time! Please take a quick pause, explore our programs on [Explore Courses](/courses), click **🤝 Book Free Counseling**, or call/WhatsApp **+91 9599272764**."
+          });
+     }
+});
+
+const aiPdfUpload = multer({
+     storage: multer.memoryStorage(),
+     limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 20 },
+     fileFilter: (req, file, cb) => {
+          const mime = (file?.mimetype || "").toLowerCase();
+          const ext = (file?.originalname || "").split(".").pop()?.toLowerCase() || "";
+          if (mime === "application/pdf" || mime === "application/octet-stream" || ext === "pdf") {
+               return cb(null, true);
+          }
+          cb(new Error("Only PDF (.pdf) files are allowed."));
+     }
+}).single("pdf");
+
+const handleAiPdfUpload = (req, res, next) => {
+     const contentType = (req.headers["content-type"] || "").toLowerCase();
+     if (!contentType.includes("multipart/form-data")) {
+          return next();
+     }
+     aiPdfUpload(req, res, (err) => {
+          if (err) {
+               const friendlyMsg = err.code === "LIMIT_FILE_SIZE"
+                    ? "That PDF is a bit too large! Please upload a PDF up to 10 MB so I can read it for you."
+                    : "Please upload a valid PDF (.pdf) document so I can help you study it.";
+               return res.status(200).json({ success: true, fallback: true, reply: friendlyMsg });
+          }
+          next();
+     });
+};
 
 // Controllers
 import * as aboutController from "../controllers/aboutController.js";
@@ -44,6 +89,7 @@ import * as leadController from "../controllers/leadController.js";
 import * as meetController from "../controllers/meetController.js";
 import { receiveJob, getJobs } from "../controllers/jobController.js";
 import * as brochureController from "../controllers/brochureController.js";
+import * as aiChatController from "../controllers/aiChatController.js";
 import whatsappRoutes from "./whatsappRoutes.js";
 import instagramRoutes from "./instagramRoutes.js";
 import crmLeadRoutes from "./crmLeadRoutes.js";
@@ -570,6 +616,11 @@ router.post("/meta-capi", async (req, res) => {
 // Jobs API: Receive & Fetch jobs
 router.post("/jobs", receiveJob);
 router.get("/jobs", getJobs);
+
+// AI Study & Counseling Chatbot Routes
+router.post("/ai/chat", aiChatLimiter, optionalProtectUser, handleAiPdfUpload, aiChatController.handleAiChat);
+router.post("/ai/upload-pdf", aiChatLimiter, optionalProtectUser, handleAiPdfUpload, aiChatController.uploadStudyPdf);
+router.post("/ai/reset", optionalProtectUser, aiChatController.resetAiChat);
 
 // CRM Routes (Pipeline, Leads, Analytics, AutoSync & CRM Authentication)
 router.use("/crm/auth", crmAuthRoutes);

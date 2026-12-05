@@ -1,8 +1,11 @@
+import mongoose from "mongoose";
 import CrmLead from "../models/CrmLead.js";
 import Lead from "../models/Lead.js";
 import WhatsAppLead from "../models/WhatsAppLead.js";
 import InstagramLead from "../models/InstagramLead.js";
 import connectDB from "../config/db.js";
+
+const escapeRegex = (str) => String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // Helper: Normalize 10-digit Indian phone
 const cleanPhoneNumber = (phone) => {
@@ -38,12 +41,12 @@ export const getLeads = async (req, res) => {
 
     // Filter by course
     if (course && course !== "All") {
-      query.course = { $regex: new RegExp(course, "i") };
+      query.course = mongoose.trusted({ $regex: new RegExp(escapeRegex(course), "i") });
     }
 
     // Filter by source
     if (source && source !== "All") {
-      query.source = { $regex: new RegExp(source, "i") };
+      query.source = mongoose.trusted({ $regex: new RegExp(escapeRegex(source), "i") });
     }
 
     // Filter by priority
@@ -53,7 +56,7 @@ export const getLeads = async (req, res) => {
 
     // Filter by search term (Name, Phone, Email)
     if (search && search.trim()) {
-      const searchRegex = new RegExp(search.trim(), "i");
+      const searchRegex = new RegExp(escapeRegex(search.trim()), "i");
       query.$or = [
         { name: searchRegex },
         { phone: searchRegex },
@@ -70,12 +73,12 @@ export const getLeads = async (req, res) => {
       const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
 
       if (followUp === "today") {
-        query.followUpDate = { $gte: startOfToday, $lte: endOfToday };
+        query.followUpDate = mongoose.trusted({ $gte: startOfToday, $lte: endOfToday });
       } else if (followUp === "overdue") {
-        query.followUpDate = { $lt: startOfToday };
-        query.status = { $nin: ["Enrolled", "Lost"] };
+        query.followUpDate = mongoose.trusted({ $lt: startOfToday });
+        query.status = mongoose.trusted({ $nin: ["Enrolled", "Lost"] });
       } else if (followUp === "upcoming") {
-        query.followUpDate = { $gt: endOfToday };
+        query.followUpDate = mongoose.trusted({ $gt: endOfToday });
       }
     }
 
@@ -373,17 +376,17 @@ export const getAnalytics = async (req, res) => {
       courseStats
     ] = await Promise.all([
       CrmLead.countDocuments(),
-      CrmLead.countDocuments({ createdAt: { $gte: startOfToday, $lte: endOfToday } }),
+      CrmLead.countDocuments({ createdAt: mongoose.trusted({ $gte: startOfToday, $lte: endOfToday }) }),
       CrmLead.countDocuments({ status: "Pending" }),
       CrmLead.countDocuments({ status: "Contacted" }),
       CrmLead.countDocuments({ status: "In Discussion" }),
       CrmLead.countDocuments({ status: "Demo Scheduled" }),
       CrmLead.countDocuments({ status: "Enrolled" }),
       CrmLead.countDocuments({ status: "Lost" }),
-      CrmLead.countDocuments({ followUpDate: { $gte: startOfToday, $lte: endOfToday } }),
+      CrmLead.countDocuments({ followUpDate: mongoose.trusted({ $gte: startOfToday, $lte: endOfToday }) }),
       CrmLead.countDocuments({
-        followUpDate: { $lt: startOfToday },
-        status: { $nin: ["Enrolled", "Lost"] }
+        followUpDate: mongoose.trusted({ $lt: startOfToday }),
+        status: mongoose.trusted({ $nin: ["Enrolled", "Lost"] })
       }),
       CrmLead.aggregate([
         { $group: { _id: "$source", count: { $sum: 1 } } },
@@ -749,8 +752,8 @@ export const deleteLead = async (req, res) => {
     // 2. Also clean up any unlinked duplicate entries in Lead/WhatsAppLead matching phone or email
     const cleanPhone = cleanPhoneNumber(lead.phone);
     if (cleanPhone && cleanPhone.length >= 10) {
-      await Lead.deleteMany({ phone: { $regex: cleanPhone } });
-      await WhatsAppLead.deleteMany({ whatsapp_number: { $regex: cleanPhone } });
+      await Lead.deleteMany({ phone: mongoose.trusted({ $regex: cleanPhone }) });
+      await WhatsAppLead.deleteMany({ whatsapp_number: mongoose.trusted({ $regex: cleanPhone }) });
     }
     if (lead.email && lead.email.includes("@")) {
       await Lead.deleteMany({ email: lead.email.trim().toLowerCase() });
@@ -766,7 +769,7 @@ export const deleteLead = async (req, res) => {
         { crmLeadId: lead._id }
       ];
       if (cleanPhone && cleanPhone.length >= 10) {
-        studentQuery.push({ phone: { $regex: cleanPhone } });
+        studentQuery.push({ phone: mongoose.trusted({ $regex: cleanPhone }) });
       }
       if (lead.email && lead.email.includes("@")) {
         studentQuery.push({ email: lead.email.trim().toLowerCase() });
@@ -775,9 +778,12 @@ export const deleteLead = async (req, res) => {
       const linkedStudents = await ErpStudent.find({ $or: studentQuery });
       if (linkedStudents.length > 0) {
         const studentIds = linkedStudents.map((s) => s._id);
-        await ErpPayment.deleteMany({ student: { $in: studentIds } });
-        await ErpBatch.updateMany({ students: { $in: studentIds } }, { $pull: { students: { $in: studentIds } } });
-        await ErpStudent.deleteMany({ _id: { $in: studentIds } });
+        await ErpPayment.deleteMany({ student: mongoose.trusted({ $in: studentIds }) });
+        await ErpBatch.updateMany(
+          { students: mongoose.trusted({ $in: studentIds }) },
+          { $pull: { students: { $in: studentIds } } }
+        );
+        await ErpStudent.deleteMany({ _id: mongoose.trusted({ $in: studentIds }) });
       }
     } catch (erpErr) {
       console.error("Error cascading lead delete to ERP:", erpErr);

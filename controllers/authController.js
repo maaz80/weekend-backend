@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import jwt from "jsonwebtoken";
 import User from "../models/Auth.js";
 import { transporter } from "../config/mailer.js";
@@ -327,7 +328,7 @@ export const resetPassword = async (req) => {
           const user = await User.findOne({
                email,
                resetPasswordOTP: otp,
-               resetPasswordOTPExpires: { $gt: Date.now() }
+               resetPasswordOTPExpires: mongoose.trusted({ $gt: Date.now() })
           }).select("+resetPasswordOTP +resetPasswordOTPExpires +password");
 
           if (!user) {

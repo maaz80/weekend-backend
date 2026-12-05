@@ -91,11 +91,12 @@ export const getUserInformation = async () => {
      try {
           const connectDB = (await import("../config/db.js")).default;
           const User = (await import("../models/Auth.js")).default;
+          const mongoose = (await import("mongoose")).default;
           await connectDB();
 
           const profileFilter = {
                profileCompleted: true,
-               profileSubmittedAt: { $ne: null },
+               profileSubmittedAt: mongoose.trusted({ $ne: null }),
           };
           const [profiles, newCount] = await Promise.all([
                User.find(profileFilter)
@@ -116,11 +117,12 @@ export const getNewUserInformationCount = async () => {
      try {
           const connectDB = (await import("../config/db.js")).default;
           const User = (await import("../models/Auth.js")).default;
+          const mongoose = (await import("mongoose")).default;
           await connectDB();
 
           const newCount = await User.countDocuments({
                profileCompleted: true,
-               profileSubmittedAt: { $ne: null },
+               profileSubmittedAt: mongoose.trusted({ $ne: null }),
                profileReviewedAt: null,
           });
 
@@ -135,13 +137,14 @@ export const markUserInformationReviewed = async (req) => {
      try {
           const connectDB = (await import("../config/db.js")).default;
           const User = (await import("../models/Auth.js")).default;
+          const mongoose = (await import("mongoose")).default;
           await connectDB();
 
           const userId = req.params?.userId;
           const user = await User.findOne({
                _id: userId,
                profileCompleted: true,
-               profileSubmittedAt: { $ne: null },
+               profileSubmittedAt: mongoose.trusted({ $ne: null }),
           });
 
           if (!user) {

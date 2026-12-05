@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import CrmLead from "../models/CrmLead.js";
 import connectDB from "../config/db.js";
 import { syncLeadToGoogleSheet } from "./sheetService.js";
@@ -119,7 +120,7 @@ export async function ingestUnifiedLead({
   // Check if lead already exists in CRM by phone or email
   const searchConditions = [];
   if (cleanPhone && cleanPhone.length >= 10) {
-    searchConditions.push({ phone: { $regex: cleanPhone } });
+    searchConditions.push({ phone: mongoose.trusted({ $regex: cleanPhone }) });
   }
   if (trimmedEmail && trimmedEmail.includes("@") && trimmedEmail !== "not provided") {
     searchConditions.push({ email: trimmedEmail });

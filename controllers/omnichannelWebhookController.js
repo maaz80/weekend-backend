@@ -177,7 +177,8 @@ export const handleEmailWebhook = async (req, res) => {
       senderName,
       senderHandle: senderEmail,
       senderContact: senderEmail,
-      text: `${subject}\n\n${bodyText.slice(0, 1000)}`
+      text: `${subject}\n\n${bodyText.slice(0, 1000)}`,
+      subject
     });
   } catch (error) {
     console.error("❌ [Email Webhook Error]:", error);

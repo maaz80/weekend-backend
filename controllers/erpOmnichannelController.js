@@ -2,7 +2,9 @@ import AutoFaqRule from "../models/AutoFaqRule.js";
 import UnifiedConversation from "../models/UnifiedConversation.js";
 import UnifiedMessage from "../models/UnifiedMessage.js";
 import { sendManualReply, handleIncomingMessage } from "../services/omnichannelService.js";
-import { checkNewEmails, getGmailListenerStatus } from "../services/gmailListenerService.js";
+// Gmail sync disabled until dedicated support SMTP is configured
+// import { checkNewEmails, getGmailListenerStatus } from "../services/gmailListenerService.js";
+import { getGmailListenerStatus } from "../services/gmailListenerService.js";
 
 // Default Seed FAQ Rules for Weekend UX
 const DEFAULT_FAQ_RULES = [
@@ -558,11 +560,16 @@ export const deleteConversation = async (req, res) => {
  */
 export const syncGmail = async (req, res) => {
   try {
-    const { sinceHours = 48 } = req.body || {};
-    const result = await checkNewEmails({ sinceHours });
+    // Gmail auto-sync disabled until dedicated support SMTP is configured
+    // const { sinceHours = 48 } = req.body || {};
+    // const result = await checkNewEmails({ sinceHours });
     return res.json({
       success: true,
-      result
+      result: {
+        status: "disabled",
+        processedCount: 0,
+        message: "Gmail auto-reply is currently disabled until dedicated support SMTP is configured."
+      }
     });
   } catch (error) {
     console.error("Error syncing Gmail:", error);

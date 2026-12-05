@@ -2,7 +2,7 @@ import express from "express";
 import {
   verifyMetaWebhook,
   handleMetaWebhook,
-  handleEmailWebhook
+  // handleEmailWebhook
 } from "../controllers/omnichannelWebhookController.js";
 
 const router = express.Router();
@@ -11,7 +11,7 @@ const router = express.Router();
 router.get("/omnichannel/webhook", verifyMetaWebhook);
 router.post("/omnichannel/webhook", handleMetaWebhook);
 
-// Inbound Email Webhook (SendGrid Inbound Parse / Mailgun / Forwarder)
-router.post("/omnichannel/email/webhook", handleEmailWebhook);
+// Inbound Email Webhook disabled until dedicated support SMTP is configured
+// router.post("/omnichannel/email/webhook", handleEmailWebhook);
 
 export default router;

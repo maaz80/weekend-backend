@@ -40,6 +40,9 @@ const navbarSchema = new mongoose.Schema({
      },
      
      authDecorativeImage: String,
+     authMobileDecorativeImage: String,
+     authSignupDecorativeImage: String,
+     authSignupMobileDecorativeImage: String,
 
      moreItems: {
           title: String,

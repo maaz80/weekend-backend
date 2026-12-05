@@ -1,9 +1,10 @@
+import mongoose from "mongoose";
 import User from "../models/Auth.js";
 import connectDB from "../config/db.js";
 
 const profileQuery = {
      profileCompleted: true,
-     profileSubmittedAt: { $ne: null },
+     profileSubmittedAt: mongoose.trusted({ $ne: null }),
 };
 
 export const getUserInformation = async (req, res) => {

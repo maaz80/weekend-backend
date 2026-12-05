@@ -7,7 +7,8 @@ import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
 import connectDB from "./config/db.js";
 import apiRouter from "./routes/api.js";
-import { startGmailListener } from "./services/gmailListenerService.js";
+// Gmail listener disabled until dedicated support SMTP is configured
+// import { startGmailListener } from "./services/gmailListenerService.js";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -98,7 +99,8 @@ app.use(cors({
           "Date",
           "X-Api-Version",
           "x-admin-api-key",
-          "x-api-key"
+          "x-api-key",
+          "x-chat-session"
      ]
 }));
 
@@ -159,12 +161,12 @@ app.listen(PORT, () => {
      console.log(`Server is running on port ${PORT}`);
      console.log(`API Base URL: http://localhost:${PORT}/api`);
 
-     // Enable Gmail automation only when explicitly requested.
-     if (process.env.GMAIL_AUTO_LISTEN === "true") {
-          try {
-               startGmailListener(30000);
-          } catch (err) {
-               console.warn("⚠️ Failed to start Gmail Listener:", err.message);
-          }
-     }
+     // Gmail listener disabled until dedicated support SMTP is configured
+     // if (process.env.GMAIL_AUTO_LISTEN === "true") {
+     //      try {
+     //           startGmailListener(30000);
+     //      } catch (err) {
+     //           console.warn("⚠️ Failed to start Gmail Listener:", err.message);
+     //      }
+     // }
 });

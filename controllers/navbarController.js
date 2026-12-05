@@ -79,6 +79,9 @@ export const updateNavbar = async (req) => {
           const logoFile = formData.get("logoImage") || formData.get("image");
           const moreItemsStr = formData.get("moreItems");
           const authDecorativeImageFile = formData.get("authDecorativeImage");
+          const authMobileDecorativeImageFile = formData.get("authMobileDecorativeImage");
+          const authSignupDecorativeImageFile = formData.get("authSignupDecorativeImage");
+          const authSignupMobileDecorativeImageFile = formData.get("authSignupMobileDecorativeImage");
           const topBarStr = formData.get("topBar");
           const mainLinksStr = formData.get("mainLinks");
 
@@ -125,6 +128,18 @@ export const updateNavbar = async (req) => {
 
           if (authDecorativeImageFile !== null && authDecorativeImageFile !== undefined) {
                navbar.authDecorativeImage = await uploadToCloudinary(authDecorativeImageFile, "navbar");
+          }
+
+          if (authMobileDecorativeImageFile !== null && authMobileDecorativeImageFile !== undefined) {
+               navbar.authMobileDecorativeImage = await uploadToCloudinary(authMobileDecorativeImageFile, "navbar");
+          }
+
+          if (authSignupDecorativeImageFile !== null && authSignupDecorativeImageFile !== undefined) {
+               navbar.authSignupDecorativeImage = await uploadToCloudinary(authSignupDecorativeImageFile, "navbar");
+          }
+
+          if (authSignupMobileDecorativeImageFile !== null && authSignupMobileDecorativeImageFile !== undefined) {
+               navbar.authSignupMobileDecorativeImage = await uploadToCloudinary(authSignupMobileDecorativeImageFile, "navbar");
           }
 
           await navbar.save();
