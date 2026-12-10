@@ -29,7 +29,8 @@ const blogSchema = new mongoose.Schema({
           name: String,
           designation: String,
           bio: String,
-          avatar: String
+          avatar: String,
+          profileLink: String
      }],
      blogs: [{
           image: String,
@@ -50,6 +51,7 @@ const blogSchema = new mongoose.Schema({
           content: [{
                data: String
           }],
+          keyTakeaways: [String],
           featured: {
                type: Boolean,
                default: false
@@ -78,7 +80,8 @@ const blogSchema = new mongoose.Schema({
                name: String,
                designation: String,
                bio: String,
-               avatar: String
+               avatar: String,
+               profileLink: String
           },
           schemas: [String]
      }]

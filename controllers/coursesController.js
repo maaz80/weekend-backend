@@ -12,12 +12,11 @@ const createSlug = (title) => {
           .replace(/\s+/g, "-");
 };
 
-// GET COURSES PAGE CONFIGURATION
-export const getCourses = async (req) => {
-     try {
-          await connectDB();
-          let courses = await Courses.findOne();
-          if (!courses) {
+// Shared helper to load or initialize the singleton Courses document
+const ensureCoursesDocument = async () => {
+     await connectDB();
+     let courses = await Courses.findOne();
+     if (!courses) {
                courses = new Courses({
                     hero: [{
                          startheading: "Explore Our",
@@ -214,8 +213,68 @@ export const getCourses = async (req) => {
                await courses.save();
           }
 
-          const response = NextResponse.json(courses);
-          return response;
+          return courses;
+};
+
+// GET PUBLIC COURSES PAGE CONFIGURATION (only enabled courses)
+export const getCourses = async (req) => {
+     try {
+          const courses = await ensureCoursesDocument();
+          const result = courses.toObject ? courses.toObject() : JSON.parse(JSON.stringify(courses));
+          result.course = (result.course || []).filter((c) => c?.enabled !== false);
+          return NextResponse.json(result);
+     } catch (err) {
+          return NextResponse.json({ error: err.message }, { status: 500 });
+     }
+};
+
+// GET ADMIN COURSES PAGE CONFIGURATION (includes disabled courses)
+export const getAdminCourses = async (req) => {
+     try {
+          const courses = await ensureCoursesDocument();
+          return NextResponse.json(courses);
+     } catch (err) {
+          return NextResponse.json({ error: err.message }, { status: 500 });
+     }
+};
+
+// TOGGLE ENABLE/DISABLE STATUS FOR A SINGLE COURSE
+export const toggleCourseStatus = async (req) => {
+     try {
+          await connectDB();
+          const body = await req.json();
+          const { courseId, slug, index, enabled } = body || {};
+
+          const courses = await Courses.findOne();
+          if (!courses || !Array.isArray(courses.course) || courses.course.length === 0) {
+               return NextResponse.json({ error: "No courses configured" }, { status: 404 });
+          }
+
+          let target = null;
+          if (courseId) {
+               target = courses.course.find((c) => c?._id?.toString() === String(courseId));
+          }
+          if (!target && slug) {
+               target = courses.course.find((c) => c?.slug === slug);
+          }
+          if (!target && Number.isInteger(index) && index >= 0 && index < courses.course.length) {
+               target = courses.course[index];
+          }
+
+          if (!target) {
+               return NextResponse.json({ error: "Course not found" }, { status: 404 });
+          }
+
+          target.enabled = typeof enabled === "boolean" ? enabled : target.enabled === false;
+          await courses.save();
+          await triggerFrontendBuild("Courses", courses?._id);
+
+          return NextResponse.json({
+               success: true,
+               enabled: target.enabled,
+               course: target,
+               courses: courses.course
+          });
      } catch (err) {
           return NextResponse.json({ error: err.message }, { status: 500 });
      }
@@ -411,16 +470,28 @@ export const getCourseBySlug = async (req, { params }) => {
           const { idOrSlug } = await params;
           const coursesPage = await Courses.findOne();
           
-          if (!coursesPage || !coursesPage.course || coursesPage.course.length === 0) {
+          const allCourses = coursesPage?.course || [];
+          if (!coursesPage || allCourses.length === 0) {
                return NextResponse.json({ error: "No courses configured" }, { status: 404 });
           }
 
-          // Search in course array by slug or _id
-          let courseItem = coursesPage.course.find(c => c.slug === idOrSlug || (c._id && c._id.toString() === idOrSlug));
+          // Do not expose explicitly disabled courses on the public endpoint
+          const exactMatch = allCourses.find(c => c.slug === idOrSlug || (c._id && c._id.toString() === idOrSlug));
+          if (exactMatch && exactMatch.enabled === false) {
+               return NextResponse.json({ error: "Course not found" }, { status: 404 });
+          }
+
+          const enabledCourses = allCourses.filter(c => c?.enabled !== false);
+          if (enabledCourses.length === 0) {
+               return NextResponse.json({ error: "No courses configured" }, { status: 404 });
+          }
+
+          // Search in enabled courses array by slug or _id
+          let courseItem = enabledCourses.find(c => c.slug === idOrSlug || (c._id && c._id.toString() === idOrSlug));
 
           if (!courseItem && idOrSlug) {
                const cleanSlug = idOrSlug.toLowerCase().replace(/[^a-z0-9]/g, "");
-               courseItem = coursesPage.course.find(c => {
+               courseItem = enabledCourses.find(c => {
                     const cSlug = (c.slug || "").toLowerCase().replace(/[^a-z0-9]/g, "");
                     const cTitle = (c.title || "").toLowerCase().replace(/[^a-z0-9]/g, "");
                     return (cSlug && (cSlug.includes(cleanSlug) || cleanSlug.includes(cSlug))) ||
@@ -428,9 +499,9 @@ export const getCourseBySlug = async (req, { params }) => {
                });
           }
 
-          // Fallback to first course if requested slug is not found
+          // Fallback to first enabled course if requested slug is not found
           if (!courseItem) {
-               courseItem = coursesPage.course[0];
+               courseItem = enabledCourses[0];
           }
 
           const result = courseItem.toObject ? courseItem.toObject() : JSON.parse(JSON.stringify(courseItem));

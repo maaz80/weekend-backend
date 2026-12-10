@@ -275,6 +275,8 @@ router.put("/contact", requireAdminForWrites, upload.any(), makeExpressRoute(con
 
 // 6. Courses
 router.get("/courses", makeExpressRoute(coursesController.getCourses));
+router.get("/admin/courses", requireAdmin, makeExpressRoute(coursesController.getAdminCourses));
+router.patch("/admin/courses/toggle", requireAdminForWrites, makeExpressRoute(coursesController.toggleCourseStatus));
 router.put("/courses", requireAdminForWrites, upload.any(), makeExpressRoute(coursesController.updateCourses));
 router.get("/courses/:idOrSlug", makeExpressRoute(coursesController.getCourseBySlug));
 
@@ -421,7 +423,7 @@ router.post("/enroll", protectUser, async (req, res) => {
                return res.status(404).json({ error: "No courses page configured" });
           }
 
-          const courseItem = coursesPage.course.find(c => c._id.toString() === courseId);
+          const courseItem = coursesPage.course.find(c => c._id.toString() === courseId && c.enabled !== false);
           if (!courseItem) {
                return res.status(404).json({ error: "Course not found" });
           }
@@ -498,7 +500,7 @@ router.post("/complete-lesson", protectUser, async (req, res) => {
                return res.status(404).json({ error: "No courses page configured" });
           }
 
-          const courseItem = coursesPage.course.find(c => c._id.toString() === courseId);
+          const courseItem = coursesPage.course.find(c => c._id.toString() === courseId && c.enabled !== false);
           if (!courseItem) {
                return res.status(404).json({ error: "Course not found" });
           }

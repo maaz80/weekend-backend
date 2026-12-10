@@ -105,7 +105,7 @@ function scoreTextMatch(text, tokens) {
 export async function getCoursesCatalog({ category, sortBy, maxPrice, search } = {}) {
      await connectDB();
      const coursesDoc = await Courses.findOne().lean();
-     const rawCourses = Array.isArray(coursesDoc?.course) ? coursesDoc.course : [];
+     const rawCourses = (Array.isArray(coursesDoc?.course) ? coursesDoc.course : []).filter((c) => c?.enabled !== false);
 
      let list = rawCourses.map(toPublicCourseSummary).filter((c) => c.title);
 
@@ -155,7 +155,7 @@ export async function getCoursesCatalog({ category, sortBy, maxPrice, search } =
 export async function getCourseDetailsAndTrainers({ slugOrTitle } = {}) {
      await connectDB();
      const coursesDoc = await Courses.findOne().lean();
-     const rawCourses = Array.isArray(coursesDoc?.course) ? coursesDoc.course : [];
+     const rawCourses = (Array.isArray(coursesDoc?.course) ? coursesDoc.course : []).filter((c) => c?.enabled !== false);
 
      const needle = (slugOrTitle || "").trim().toLowerCase();
      if (!needle) {
@@ -217,6 +217,7 @@ export async function getMyEnrolledCourses(authenticatedUser) {
                     c?.slug === cIdStr ||
                     (cSlugStr && c?.slug === cSlugStr)
           );
+          if (found && found.enabled === false) return null;
 
           const totalLessons = Array.isArray(found?.chapter)
                ? found.chapter.reduce((acc, ch) => acc + (Array.isArray(ch?.lessons) ? ch.lessons.length : 0), 0)
@@ -237,7 +238,7 @@ export async function getMyEnrolledCourses(authenticatedUser) {
                liveClassTitle: found?.liveClass?.active ? (found.liveClass.title || "") : "",
                liveClassScheduledAt: found?.liveClass?.active ? (found.liveClass.scheduledAt || "") : "",
           };
-     });
+     }).filter(Boolean);
 
      return {
           authenticated: true,

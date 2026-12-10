@@ -2,6 +2,7 @@ import Contact from "../models/Contact.js";
 import connectDB from "../config/db.js";
 import { uploadToCloudinary } from "../config/cloudinary.js";
 import { NextResponse } from "next/server";
+import { triggerFrontendBuild } from "../services/deployService.js";
 
 // GET CONTACT PAGE CONFIGURATION
 export const getContact = async (req) => {
@@ -37,6 +38,14 @@ export const getContact = async (req) => {
                          }
                     },
                     mapimage: "",
+                    mapCard: {
+                         enabled: true,
+                         title: "Our Classroom",
+                         address: "C - 117, Phase, 1,\nIndustrial Area Phase I, Block I,\nNaraina Vihar, Industrial Area,\nNew Delhi, Delhi 110028",
+                         mobile: "+91 9599272764",
+                         nearestMetro: "Naraina Vihar Metro Station\n(Pink Line)",
+                         mapLink: ""
+                    },
                     relatedBlogs: {
                          title: "Related Blogs",
                          startheading: "Our",
@@ -104,6 +113,16 @@ export const updateContact = async (req) => {
           if (updateData.title !== undefined) contact.title = updateData.title;
           if (updateData.leftsection !== undefined) contact.leftsection = updateData.leftsection;
           if (updateData.mapimage !== undefined) contact.mapimage = updateData.mapimage;
+          if (updateData.mapCard !== undefined) {
+               contact.mapCard = {
+                    enabled: updateData.mapCard.enabled !== false,
+                    title: updateData.mapCard.title || "",
+                    address: updateData.mapCard.address || "",
+                    mobile: updateData.mapCard.mobile || "",
+                    nearestMetro: updateData.mapCard.nearestMetro || "",
+                    mapLink: updateData.mapCard.mapLink || ""
+               };
+          }
           if (updateData.relatedBlogs !== undefined) contact.relatedBlogs = updateData.relatedBlogs;
 
           // Preserve existing hero image if none uploaded and not explicitly cleared
@@ -121,6 +140,7 @@ export const updateContact = async (req) => {
           }
 
           await contact.save();
+          await triggerFrontendBuild("Contact", contact?._id);
           return NextResponse.json(contact);
      } catch (err) {
           return NextResponse.json({ error: err.message }, { status: 500 });

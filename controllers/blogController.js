@@ -222,6 +222,11 @@ export const createBlog = async (req) => {
           const contentStr = formData.get("content");
           const content = contentStr ? JSON.parse(contentStr) : [];
 
+          const keyTakeawaysStr = formData.get("keyTakeaways");
+          const keyTakeaways = keyTakeawaysStr
+               ? JSON.parse(keyTakeawaysStr).map(item => String(item).trim()).filter(Boolean)
+               : [];
+
           // FAQ is sent as serialized JSON object containing meta and items
           const faqStr = formData.get("faq");
           const faq = faqStr ? JSON.parse(faqStr) : { title: "", startheading: "", midheading: "", endheading: "", description: "", items: [] };
@@ -314,6 +319,7 @@ export const createBlog = async (req) => {
                date: date || new Date().toLocaleDateString(),
                read: read || "5 min read",
                content: content,
+               keyTakeaways: keyTakeaways,
                featured: featured,
                faq: faq,
                author: author,
@@ -364,6 +370,13 @@ export const updateBlog = async (req, { params }) => {
           const contentStr = formData.get("content");
           if (contentStr) {
                existingBlog.content = JSON.parse(contentStr);
+          }
+
+          const keyTakeawaysStr = formData.get("keyTakeaways");
+          if (keyTakeawaysStr !== null && keyTakeawaysStr !== undefined) {
+               existingBlog.keyTakeaways = JSON.parse(keyTakeawaysStr)
+                    .map(item => String(item).trim())
+                    .filter(Boolean);
           }
 
           const faqStr = formData.get("faq");
@@ -484,6 +497,7 @@ export const updateBlog = async (req, { params }) => {
 
           // Mark nested array path as modified
           blogPage.markModified('blogs');
+          blogPage.markModified(`blogs.${blogIndex}.keyTakeaways`);
           blogPage.markModified(`blogs.${blogIndex}.author`);
           blogPage.markModified(`blogs.${blogIndex}.reviewer`);
           await blogPage.save();

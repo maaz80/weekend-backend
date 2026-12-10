@@ -154,11 +154,14 @@ export const getMe = async (req) => {
                     c.slug === cIdStr ||
                     (cSlugStr && c.slug === cSlugStr)
                );
+               if (found && found.enabled === false) {
+                    return null;
+               }
                return {
                     ...item,
                     courseId: found || { _id: cIdStr, slug: cSlugStr, title: cSlugStr || "Course" }
                };
-          });
+          }).filter(Boolean);
 
           return NextResponse.json({
                success: true,

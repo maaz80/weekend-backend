@@ -27,6 +27,14 @@ const contactSchema = new mongoose.Schema({
           }
      },
      mapimage: String,
+     mapCard: {
+          enabled: { type: Boolean, default: true },
+          title: String,
+          address: String,
+          mobile: String,
+          nearestMetro: String,
+          mapLink: String
+     },
      relatedBlogs: {
           title: String,
           startheading: String,

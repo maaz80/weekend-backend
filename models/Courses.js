@@ -9,6 +9,7 @@ const coursesSchema = new mongoose.Schema({
           alt: String,
      }],
      course: [{
+          enabled: { type: Boolean, default: true },
           image: String,
           heroImage: String,
           certificationImage: String,
