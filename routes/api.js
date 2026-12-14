@@ -87,6 +87,8 @@ import * as termsController from "../controllers/termsController.js";
 import * as testimonialController from "../controllers/testimonialController.js";
 import * as leadController from "../controllers/leadController.js";
 import * as meetController from "../controllers/meetController.js";
+import * as lmsController from "../controllers/lmsController.js";
+import { protectLmsUser } from "../middleware/lmsAuth.js";
 import { receiveJob, getJobs } from "../controllers/jobController.js";
 import * as brochureController from "../controllers/brochureController.js";
 import * as aiChatController from "../controllers/aiChatController.js";
@@ -618,6 +620,37 @@ router.post("/meta-capi", async (req, res) => {
 // Jobs API: Receive & Fetch jobs
 router.post("/jobs", receiveJob);
 router.get("/jobs", getJobs);
+
+// LMS Auth & Portal Routes
+router.post("/lms/auth/send-otp", authLimiter, lmsController.sendLmsOtp);
+router.post("/lms/auth/login", authLimiter, lmsController.lmsLogin);
+router.post("/lms/auth/logout", lmsController.lmsLogout);
+router.get("/lms/auth/me", protectLmsUser, lmsController.getLmsMe);
+
+// LMS Community (Protected LMS Portal)
+router.get("/lms/posts", protectLmsUser, lmsController.getCommunityPosts);
+router.post("/lms/posts", protectLmsUser, lmsController.createCommunityPost);
+router.post("/lms/posts/:postId/like", protectLmsUser, lmsController.togglePostLike);
+router.post("/lms/posts/:postId/comments", protectLmsUser, lmsController.addPostComment);
+router.delete("/lms/posts/:postId", protectLmsUser, lmsController.deleteOwnPost);
+
+// LMS Classroom & Progress (Protected LMS Portal)
+router.get("/lms/courses", protectLmsUser, lmsController.getClassroomCourses);
+router.get("/lms/courses/:courseIdOrSlug", protectLmsUser, lmsController.getClassroomCourseById);
+router.post("/lms/courses/:courseId/lessons/:lessonId/toggle", protectLmsUser, lmsController.toggleLessonProgress);
+
+// Admin LMS Management
+router.get("/admin/lms/courses", requireAdmin, lmsController.getAdminLmsCourses);
+router.post("/admin/lms/courses", requireAdminForWrites, upload.single("thumbnail"), lmsController.createAdminLmsCourse);
+router.put("/admin/lms/courses/:courseId", requireAdminForWrites, upload.single("thumbnail"), lmsController.updateAdminLmsCourse);
+router.delete("/admin/lms/courses/:courseId", requireAdminForWrites, lmsController.deleteAdminLmsCourse);
+router.post("/admin/lms/courses/:courseId/lessons", requireAdminForWrites, upload.single("thumbnail"), lmsController.addAdminLmsLesson);
+router.put("/admin/lms/courses/:courseId/lessons/:lessonId", requireAdminForWrites, upload.single("thumbnail"), lmsController.updateAdminLmsLesson);
+router.delete("/admin/lms/courses/:courseId/lessons/:lessonId", requireAdminForWrites, lmsController.deleteAdminLmsLesson);
+router.get("/admin/lms/posts", requireAdmin, lmsController.getAdminLmsPosts);
+router.post("/admin/lms/posts", requireAdminForWrites, lmsController.createAdminLmsPost);
+router.patch("/admin/lms/posts/:postId/pin", requireAdminForWrites, lmsController.toggleAdminPinPost);
+router.delete("/admin/lms/posts/:postId", requireAdminForWrites, lmsController.deleteAdminLmsPost);
 
 // AI Study & Counseling Chatbot Routes
 router.post("/ai/chat", aiChatLimiter, optionalProtectUser, handleAiPdfUpload, aiChatController.handleAiChat);
