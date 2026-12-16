@@ -107,7 +107,12 @@ export function buildTriggerPlugin(schema) {
           "UnifiedConversation", "unifiedconversation", "unifiedconversations",
           "AutoFaqRule", "autofaqrule", "autofaqrules",
           "InstagramMessage", "instagrammessage", "InstagramLead", "instagramlead",
-          "WhatsAppMessage", "whatsappmessage"
+          "WhatsAppMessage", "whatsappmessage",
+          "LmsDirectMessage", "lmsdirectmessage", "lmsdirectmessages",
+          "LmsUser", "lmsuser", "lmsusers",
+          "LmsPost", "lmspost", "lmsposts",
+          "LmsProgress", "lmsprogress", "lmsprogresses",
+          "LmsAbout", "lmsabout", "lmsabouts"
      ];
 
      const handleTrigger = (doc, rawModelName) => {

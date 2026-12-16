@@ -45,6 +45,14 @@ import {
 } from "../controllers/erpOmnichannelController.js";
 import erpAuthRoutes from "./erpAuthRoutes.js";
 import { requireErpAuth } from "../middleware/erpAuth.js";
+import {
+  getErpLmsUsers,
+  getErpLmsUserDetail,
+  makeErpLmsAdmin,
+  updateErpLmsUserRole,
+  updateErpLmsPost,
+  deleteErpLmsPost
+} from "../controllers/erpLmsController.js";
 
 const router = express.Router();
 
@@ -107,5 +115,13 @@ router.delete("/conversations/:id", deleteConversation);
 router.post("/conversations/simulate-inbound", simulateInbound);
 router.post("/conversations/sync-gmail", syncGmail);
 router.get("/conversations/gmail-status", getGmailStatus);
+
+// LMS Logins Directory, Roles, Posts & Direct Chats Inspection
+router.get("/lms-users", getErpLmsUsers);
+router.post("/lms-users/make-admin", makeErpLmsAdmin);
+router.get("/lms-users/:userId", getErpLmsUserDetail);
+router.patch("/lms-users/:userId/role", updateErpLmsUserRole);
+router.patch("/lms-posts/:postId", updateErpLmsPost);
+router.delete("/lms-posts/:postId", deleteErpLmsPost);
 
 export default router;

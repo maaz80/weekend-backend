@@ -626,18 +626,27 @@ router.post("/lms/auth/send-otp", authLimiter, lmsController.sendLmsOtp);
 router.post("/lms/auth/login", authLimiter, lmsController.lmsLogin);
 router.post("/lms/auth/logout", lmsController.lmsLogout);
 router.get("/lms/auth/me", protectLmsUser, lmsController.getLmsMe);
+router.patch("/lms/auth/profile", protectLmsUser, lmsController.updateLmsProfile);
+
+// LMS Members & Direct Chat (Protected LMS Portal)
+router.get("/lms/members", protectLmsUser, lmsController.getLmsMembers);
+router.get("/lms/messages/conversations", protectLmsUser, lmsController.getLmsConversations);
+router.get("/lms/messages/:memberId", protectLmsUser, lmsController.getLmsDirectMessages);
+router.post("/lms/messages/:memberId", protectLmsUser, lmsController.sendLmsDirectMessage);
 
 // LMS Community (Protected LMS Portal)
 router.get("/lms/posts", protectLmsUser, lmsController.getCommunityPosts);
 router.post("/lms/posts", protectLmsUser, lmsController.createCommunityPost);
 router.post("/lms/posts/:postId/like", protectLmsUser, lmsController.togglePostLike);
 router.post("/lms/posts/:postId/comments", protectLmsUser, lmsController.addPostComment);
+router.patch("/lms/posts/:postId", protectLmsUser, lmsController.updateCommunityPost);
 router.delete("/lms/posts/:postId", protectLmsUser, lmsController.deleteOwnPost);
 
 // LMS Classroom & Progress (Protected LMS Portal)
 router.get("/lms/courses", protectLmsUser, lmsController.getClassroomCourses);
 router.get("/lms/courses/:courseIdOrSlug", protectLmsUser, lmsController.getClassroomCourseById);
 router.post("/lms/courses/:courseId/lessons/:lessonId/toggle", protectLmsUser, lmsController.toggleLessonProgress);
+router.get("/lms/about", protectLmsUser, lmsController.getLmsAbout);
 
 // Admin LMS Management
 router.get("/admin/lms/courses", requireAdmin, lmsController.getAdminLmsCourses);
@@ -651,6 +660,9 @@ router.get("/admin/lms/posts", requireAdmin, lmsController.getAdminLmsPosts);
 router.post("/admin/lms/posts", requireAdminForWrites, lmsController.createAdminLmsPost);
 router.patch("/admin/lms/posts/:postId/pin", requireAdminForWrites, lmsController.toggleAdminPinPost);
 router.delete("/admin/lms/posts/:postId", requireAdminForWrites, lmsController.deleteAdminLmsPost);
+router.get("/admin/lms/about", requireAdmin, lmsController.getAdminLmsAbout);
+router.put("/admin/lms/about", requireAdminForWrites, lmsController.updateAdminLmsAbout);
+router.post("/admin/lms/about/upload-image", requireAdminForWrites, upload.single("image"), lmsController.uploadAdminLmsAboutImage);
 
 // AI Study & Counseling Chatbot Routes
 router.post("/ai/chat", aiChatLimiter, optionalProtectUser, handleAiPdfUpload, aiChatController.handleAiChat);

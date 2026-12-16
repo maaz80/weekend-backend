@@ -272,7 +272,7 @@ export async function handleIncomingMessage({
     // Update sender metadata if newly available
     if (senderName && conversation.senderName === "Prospective Student") conversation.senderName = senderName;
     if (senderHandle && !conversation.senderHandle) conversation.senderHandle = senderHandle;
-    if (avatar && !conversation.avatar) conversation.avatar = avatar;
+    if (avatar) conversation.avatar = avatar;
   }
 
   // 1b. Deduplicate retried webhooks/messages with the same platformMessageId

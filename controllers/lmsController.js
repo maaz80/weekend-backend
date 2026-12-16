@@ -11,6 +11,8 @@ import LmsUser from "../models/LmsUser.js";
 import LmsCourse from "../models/LmsCourse.js";
 import LmsProgress from "../models/LmsProgress.js";
 import LmsPost, { LMS_POST_CATEGORIES } from "../models/LmsPost.js";
+import LmsDirectMessage from "../models/LmsDirectMessage.js";
+import LmsAbout, { LMS_ABOUT_DEFAULTS } from "../models/LmsAbout.js";
 
 const LMS_OTP_PREFIX = "lms:";
 
@@ -472,6 +474,52 @@ export const deleteOwnPost = async (req, res) => {
      }
 };
 
+export const updateCommunityPost = async (req, res) => {
+     try {
+          await connectDB();
+          const { postId } = req.params;
+          if (!mongoose.Types.ObjectId.isValid(postId)) {
+               return res.status(400).json({ error: "Invalid post ID" });
+          }
+
+          const post = await LmsPost.findById(postId);
+          if (!post) {
+               return res.status(404).json({ error: "Post not found" });
+          }
+
+          const isAdmin = req.lmsUser.role === "admin";
+          if (!isAdmin) {
+               return res.status(403).json({ error: "Only LMS Admins can modify posts" });
+          }
+
+          if (req.body?.title !== undefined) {
+               const title = String(req.body.title).trim();
+               if (!title) return res.status(400).json({ error: "Post title is required" });
+               post.title = title;
+          }
+          if (req.body?.content !== undefined) {
+               const content = String(req.body.content).trim();
+               if (!content) return res.status(400).json({ error: "Post description is required" });
+               post.content = content;
+          }
+          if (req.body?.category !== undefined) {
+               const rawCat = String(req.body.category).trim();
+               if (LMS_POST_CATEGORIES.includes(rawCat)) {
+                    post.category = rawCat;
+               }
+          }
+          if (isAdmin && typeof req.body?.isPinned === "boolean") {
+               post.isPinned = req.body.isPinned;
+          }
+
+          await post.save();
+          return res.json({ success: true, post });
+     } catch (error) {
+          console.error("Update LMS post error:", error);
+          return res.status(500).json({ error: error.message || "Failed to update post" });
+     }
+};
+
 // ==================== LMS CLASSROOM & PROGRESS (USER) ====================
 
 export const getClassroomCourses = async (req, res) => {
@@ -901,5 +949,428 @@ export const deleteAdminLmsPost = async (req, res) => {
      } catch (error) {
           console.error("Admin delete LMS post error:", error);
           return res.status(500).json({ error: error.message || "Failed to delete post" });
+     }
+};
+
+// ==================== LMS MEMBERS & DIRECT CHAT ====================
+
+const FIVE_MINUTES_MS = 5 * 60 * 1000;
+
+const buildMemberHandle = (user) => {
+     const baseName = String(user?.name || "member")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "") || "member";
+     const suffix = String(user?._id || "").slice(-4);
+     return suffix ? `@${baseName}-${suffix}` : `@${baseName}`;
+};
+
+const serializePublicMember = (user, currentUserId, unreadCount = 0) => {
+     const lastActiveMs = user?.lastActiveAt ? new Date(user.lastActiveAt).getTime() : 0;
+     const isSelf = String(user?._id) === String(currentUserId);
+     const isOnline = isSelf || (lastActiveMs > 0 && Date.now() - lastActiveMs <= FIVE_MINUTES_MS);
+
+     return {
+          _id: user._id,
+          id: user._id,
+          name: user.name || "Member",
+          handle: buildMemberHandle(user),
+          avatar: user.avatar || "",
+          bio: user.bio || "",
+          role: user.role || "member",
+          isOnline,
+          lastActiveAt: user.lastActiveAt || user.createdAt,
+          joinedAt: user.createdAt,
+          isSelf,
+          unreadCount,
+     };
+};
+
+const getConversationKey = (idA, idB) => [String(idA), String(idB)].sort().join(":");
+
+export const updateLmsProfile = async (req, res) => {
+     try {
+          await connectDB();
+          const bio = typeof req.body?.bio === "string" ? req.body.bio.trim().slice(0, 240) : undefined;
+          if (bio === undefined) {
+               return res.status(400).json({ error: "Bio is required" });
+          }
+
+          req.lmsUser.bio = bio;
+          await req.lmsUser.save();
+
+          return res.json({
+               success: true,
+               user: serializeLmsUser(req.lmsUser),
+          });
+     } catch (error) {
+          console.error("Update LMS profile error:", error);
+          return res.status(500).json({ error: error.message || "Failed to update profile" });
+     }
+};
+
+export const getLmsMembers = async (req, res) => {
+     try {
+          await connectDB();
+          const filter = String(req.query?.filter || "all").trim().toLowerCase();
+          const search = String(req.query?.search || "").trim().toLowerCase();
+          const currentUserId = req.lmsUser._id;
+
+          const [allUsers, totalCourses, unreadAgg] = await Promise.all([
+               LmsUser.find()
+                    .select("name avatar bio role lastActiveAt createdAt")
+                    .sort({ lastActiveAt: -1, createdAt: -1 })
+                    .lean(),
+               LmsCourse.countDocuments({ published: true }),
+               LmsDirectMessage.aggregate([
+                    { $match: { recipientId: currentUserId, readAt: null } },
+                    { $group: { _id: "$senderId", count: { $sum: 1 } } },
+               ]),
+          ]);
+
+          const unreadMap = new Map(unreadAgg.map((row) => [String(row._id), row.count]));
+
+          const serializedAll = allUsers.map((u) =>
+               serializePublicMember(u, currentUserId, unreadMap.get(String(u._id)) || 0)
+          );
+
+          const totalMembers = serializedAll.length;
+          const adminsCount = serializedAll.filter((m) => m.role === "admin").length;
+          const onlineCount = serializedAll.filter((m) => m.isOnline).length;
+          const unreadTotal = unreadAgg.reduce((sum, row) => sum + (row.count || 0), 0);
+
+          let filtered = serializedAll;
+          if (filter === "admins") {
+               filtered = filtered.filter((m) => m.role === "admin");
+          } else if (filter === "online") {
+               filtered = filtered.filter((m) => m.isOnline);
+          }
+
+          if (search) {
+               filtered = filtered.filter(
+                    (m) =>
+                         m.name.toLowerCase().includes(search) ||
+                         m.handle.toLowerCase().includes(search) ||
+                         m.bio.toLowerCase().includes(search)
+               );
+          }
+
+          // Keep online members first, then most recently active
+          filtered.sort((a, b) => {
+               if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
+               return new Date(b.lastActiveAt || 0) - new Date(a.lastActiveAt || 0);
+          });
+
+          const previewAvatars = serializedAll.slice(0, 5).map((m) => ({
+               _id: m._id,
+               name: m.name,
+               avatar: m.avatar,
+          }));
+
+          return res.json({
+               success: true,
+               members: filtered,
+               stats: {
+                    totalMembers,
+                    adminsCount,
+                    onlineCount,
+                    totalCourses,
+                    unreadTotal,
+               },
+               previewAvatars,
+          });
+     } catch (error) {
+          console.error("Get LMS members error:", error);
+          return res.status(500).json({ error: error.message || "Failed to load members" });
+     }
+};
+
+export const getLmsConversations = async (req, res) => {
+     try {
+          await connectDB();
+          const currentUserId = req.lmsUser._id;
+
+          const recentMessages = await LmsDirectMessage.find({
+               $or: [{ senderId: currentUserId }, { recipientId: currentUserId }],
+          })
+               .sort({ createdAt: -1 })
+               .limit(300)
+               .lean();
+
+          const convMap = new Map();
+          const unreadBySender = new Map();
+
+          for (const msg of recentMessages) {
+               const senderStr = String(msg.senderId);
+               const recipientStr = String(msg.recipientId);
+               const currentStr = String(currentUserId);
+               const peerId = senderStr === currentStr ? recipientStr : senderStr;
+
+               if (recipientStr === currentStr && !msg.readAt) {
+                    unreadBySender.set(peerId, (unreadBySender.get(peerId) || 0) + 1);
+               }
+
+               if (!convMap.has(peerId)) {
+                    convMap.set(peerId, {
+                         peerId,
+                         lastMessage: {
+                              _id: msg._id,
+                              text: msg.text,
+                              createdAt: msg.createdAt,
+                              isMine: senderStr === currentStr,
+                         },
+                    });
+               }
+          }
+
+          const peerIds = [...convMap.keys()].filter((id) => mongoose.Types.ObjectId.isValid(id));
+          const peers = peerIds.length
+               ? await LmsUser.find({ _id: mongoose.trusted({ $in: peerIds }) })
+                      .select("name avatar bio role lastActiveAt createdAt")
+                      .lean()
+               : [];
+          const peerMap = new Map(peers.map((p) => [String(p._id), p]));
+
+          const conversations = [];
+          let unreadTotal = 0;
+
+          for (const [peerId, entry] of convMap.entries()) {
+               const peerDoc = peerMap.get(peerId);
+               if (!peerDoc) continue;
+               const unreadCount = unreadBySender.get(peerId) || 0;
+               unreadTotal += unreadCount;
+               conversations.push({
+                    member: serializePublicMember(peerDoc, currentUserId, unreadCount),
+                    lastMessage: entry.lastMessage,
+                    unreadCount,
+               });
+          }
+
+          return res.json({
+               success: true,
+               conversations,
+               unreadTotal,
+          });
+     } catch (error) {
+          console.error("Get LMS conversations error:", error);
+          return res.status(500).json({ error: error.message || "Failed to load conversations" });
+     }
+};
+
+export const getLmsDirectMessages = async (req, res) => {
+     try {
+          await connectDB();
+          const { memberId } = req.params;
+          const currentUserId = req.lmsUser._id;
+
+          if (!mongoose.Types.ObjectId.isValid(memberId)) {
+               return res.status(400).json({ error: "Invalid member ID" });
+          }
+
+          const targetUser = await LmsUser.findById(memberId)
+               .select("name avatar bio role lastActiveAt createdAt")
+               .lean();
+          if (!targetUser) {
+               return res.status(404).json({ error: "Member not found" });
+          }
+
+          const conversationKey = getConversationKey(currentUserId, memberId);
+
+          await LmsDirectMessage.updateMany(
+               {
+                    conversationKey,
+                    senderId: memberId,
+                    recipientId: currentUserId,
+                    readAt: null,
+               },
+               { $set: { readAt: new Date() } }
+          );
+
+          const messages = await LmsDirectMessage.find({ conversationKey })
+               .sort({ createdAt: 1 })
+               .limit(200)
+               .lean();
+
+          return res.json({
+               success: true,
+               member: serializePublicMember(targetUser, currentUserId, 0),
+               messages: messages.map((m) => ({
+                    _id: m._id,
+                    senderId: m.senderId,
+                    recipientId: m.recipientId,
+                    text: m.text,
+                    createdAt: m.createdAt,
+                    isMine: String(m.senderId) === String(currentUserId),
+               })),
+          });
+     } catch (error) {
+          console.error("Get LMS direct messages error:", error);
+          return res.status(500).json({ error: error.message || "Failed to load messages" });
+     }
+};
+
+export const sendLmsDirectMessage = async (req, res) => {
+     try {
+          await connectDB();
+          const { memberId } = req.params;
+          const currentUserId = req.lmsUser._id;
+          const text = String(req.body?.text || "").trim();
+
+          if (!mongoose.Types.ObjectId.isValid(memberId)) {
+               return res.status(400).json({ error: "Invalid member ID" });
+          }
+          if (String(memberId) === String(currentUserId)) {
+               return res.status(400).json({ error: "You cannot send a message to yourself" });
+          }
+          if (!text) {
+               return res.status(400).json({ error: "Message text is required" });
+          }
+
+          const targetUser = await LmsUser.findById(memberId).select("_id").lean();
+          if (!targetUser) {
+               return res.status(404).json({ error: "Member not found" });
+          }
+
+          const conversationKey = getConversationKey(currentUserId, memberId);
+          const created = await LmsDirectMessage.create({
+               conversationKey,
+               senderId: currentUserId,
+               recipientId: memberId,
+               text: text.slice(0, 2000),
+          });
+
+          return res.status(201).json({
+               success: true,
+               message: {
+                    _id: created._id,
+                    senderId: created.senderId,
+                    recipientId: created.recipientId,
+                    text: created.text,
+                    createdAt: created.createdAt,
+                    isMine: true,
+               },
+          });
+     } catch (error) {
+          console.error("Send LMS direct message error:", error);
+          return res.status(500).json({ error: error.message || "Failed to send message" });
+     }
+};
+
+// ==================== LMS ABOUT (USER & ADMIN) ====================
+
+const resolveAboutPayload = (doc) => ({
+     title: doc?.title?.trim() || LMS_ABOUT_DEFAULTS.title,
+     tagline: doc?.tagline?.trim() || LMS_ABOUT_DEFAULTS.tagline,
+     accessLabel: doc?.accessLabel?.trim() || LMS_ABOUT_DEFAULTS.accessLabel,
+     priceLabel: doc?.priceLabel?.trim() || LMS_ABOUT_DEFAULTS.priceLabel,
+     ownerName: doc?.ownerName?.trim() || LMS_ABOUT_DEFAULTS.ownerName,
+     galleryImages: Array.isArray(doc?.galleryImages) ? doc.galleryImages.filter((u) => typeof u === "string" && u.trim()) : [],
+     description: doc?.description?.trim() || LMS_ABOUT_DEFAULTS.description,
+     updatedAt: doc?.updatedAt || null,
+});
+
+export const getLmsAbout = async (req, res) => {
+     try {
+          await connectDB();
+          const fiveMinsAgo = new Date(Date.now() - FIVE_MINUTES_MS);
+          const [aboutDoc, totalMembers, adminsCount, onlineCount, totalCourses, previewUsers] = await Promise.all([
+               LmsAbout.findOne({ singletonKey: "lms-about" }).lean(),
+               LmsUser.countDocuments(),
+               LmsUser.countDocuments({ role: "admin" }),
+               LmsUser.countDocuments({ lastActiveAt: mongoose.trusted({ $gte: fiveMinsAgo }) }),
+               LmsCourse.countDocuments({ published: true }),
+               LmsUser.find().select("name avatar").sort({ lastActiveAt: -1 }).limit(5).lean(),
+          ]);
+
+          return res.json({
+               success: true,
+               about: resolveAboutPayload(aboutDoc),
+               stats: {
+                    totalMembers,
+                    adminsCount,
+                    onlineCount: Math.max(onlineCount, 1),
+                    totalCourses,
+               },
+               previewAvatars: previewUsers.map((u) => ({
+                    _id: u._id,
+                    name: u.name || "Member",
+                    avatar: u.avatar || "",
+               })),
+          });
+     } catch (error) {
+          console.error("Get LMS about error:", error);
+          return res.status(500).json({ error: error.message || "Failed to load LMS about page" });
+     }
+};
+
+export const getAdminLmsAbout = async (req, res) => {
+     try {
+          await connectDB();
+          const aboutDoc = await LmsAbout.findOne({ singletonKey: "lms-about" }).lean();
+          return res.json({
+               success: true,
+               about: resolveAboutPayload(aboutDoc),
+          });
+     } catch (error) {
+          console.error("Admin get LMS about error:", error);
+          return res.status(500).json({ error: error.message || "Failed to load LMS about settings" });
+     }
+};
+
+export const updateAdminLmsAbout = async (req, res) => {
+     try {
+          await connectDB();
+          const title = String(req.body?.title ?? LMS_ABOUT_DEFAULTS.title).trim();
+          const tagline = String(req.body?.tagline ?? LMS_ABOUT_DEFAULTS.tagline).trim();
+          const accessLabel = String(req.body?.accessLabel ?? LMS_ABOUT_DEFAULTS.accessLabel).trim();
+          const priceLabel = String(req.body?.priceLabel ?? LMS_ABOUT_DEFAULTS.priceLabel).trim();
+          const ownerName = String(req.body?.ownerName ?? LMS_ABOUT_DEFAULTS.ownerName).trim();
+          const description = String(req.body?.description ?? LMS_ABOUT_DEFAULTS.description).trim();
+          const galleryImages = Array.isArray(req.body?.galleryImages)
+               ? req.body.galleryImages.map((u) => String(u || "").trim()).filter(Boolean)
+               : [];
+
+          if (!title) {
+               return res.status(400).json({ error: "About title is required" });
+          }
+
+          const updated = await LmsAbout.findOneAndUpdate(
+               { singletonKey: "lms-about" },
+               {
+                    $set: {
+                         singletonKey: "lms-about",
+                         title,
+                         tagline,
+                         accessLabel,
+                         priceLabel,
+                         ownerName,
+                         galleryImages,
+                         description,
+                    },
+               },
+               { upsert: true, new: true }
+          ).lean();
+
+          return res.json({
+               success: true,
+               about: resolveAboutPayload(updated),
+               message: "LMS About section updated successfully",
+          });
+     } catch (error) {
+          console.error("Admin update LMS about error:", error);
+          return res.status(500).json({ error: error.message || "Failed to update LMS about settings" });
+     }
+};
+
+export const uploadAdminLmsAboutImage = async (req, res) => {
+     try {
+          if (!req.file) {
+               return res.status(400).json({ error: "Please select an image file to upload" });
+          }
+          const url = await uploadToCloudinary(req.file, "lms/about");
+          return res.status(201).json({ success: true, url });
+     } catch (error) {
+          console.error("Admin upload LMS about image error:", error);
+          return res.status(500).json({ error: error.message || "Failed to upload image" });
      }
 };
