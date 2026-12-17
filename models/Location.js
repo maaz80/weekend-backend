@@ -25,6 +25,15 @@ const locationItemSchema = new mongoose.Schema({
           alt: String,
      },
      heroImage: String,
+     trainerTemplateId: { type: String, default: "" },
+     curriculumTemplateId: { type: String, default: "" },
+     keyDetailsTemplateId: { type: String, default: "" },
+     editorialTemplateId: { type: String, default: "" },
+     highlights: [{
+          icon: String,
+          label: String,
+          value: String
+     }],
      relatedBlogs: {
           title: String,
           startheading: String,

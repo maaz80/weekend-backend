@@ -4,6 +4,14 @@ import { uploadToCloudinary } from "../config/cloudinary.js";
 import { NextResponse } from "next/server";
 import { triggerFrontendBuild } from "../services/deployService.js";
 
+const parseStarRating = (rawValue) => {
+     if (rawValue === undefined || rawValue === null || rawValue === "") return 5;
+     const parsed = Number(rawValue);
+     if (!Number.isFinite(parsed)) return 5;
+     const clamped = Math.min(5, Math.max(1, parsed));
+     return Math.round(clamped * 10) / 10;
+};
+
 export const getTestimonials = async (req) => {
      try {
           await connectDB();
@@ -22,10 +30,12 @@ export const createTestimonial = async (req) => {
           const formData = await req.formData();
           const quote = formData.get("quote");
           const name = formData.get("name");
+          const rating = parseStarRating(formData.get("rating"));
           const avatarFile = formData.get("avatar");
           const testimonial = new Testimonial({
                quote,
                name,
+               rating,
                avatar: avatarFile && typeof avatarFile === "object" && typeof avatarFile.arrayBuffer === "function"
                     ? await uploadToCloudinary(avatarFile, "testimonials")
                     : ""
@@ -47,7 +57,8 @@ export const updateTestimonial = async (req, { params }) => {
           
           const updateData = {
                quote: formData.get("quote"),
-               name: formData.get("name")
+               name: formData.get("name"),
+               rating: parseStarRating(formData.get("rating"))
           };
           const avatarFile = formData.get("avatar");
           if (avatarFile && typeof avatarFile === "object" && typeof avatarFile.arrayBuffer === "function") {

@@ -15,6 +15,13 @@ const testimonialSchema = new mongoose.Schema({
      avatar: {
           type: String,
           default: ""
+     },
+
+     rating: {
+          type: Number,
+          min: 1,
+          max: 5,
+          default: 5
      }
 
 }, { timestamps: true });

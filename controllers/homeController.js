@@ -35,11 +35,18 @@ export const getHome = async (req) => {
                          description: "Learn UI/UX design with industry experts."
                     },
                     why: {
-                         title: "Why Choose Us",
-                         startheading: "Our",
-                         midheading: "Impact",
-                         endheading: "In Numbers",
-                         card: []
+                         title: "Why Choose Us?",
+                         startheading: "Why",
+                         midheading: "Choose",
+                         endheading: "Us?",
+                         card: [
+                              { icon: "FaUsers", value: "", valueName: "Small Batches", description: "Just 8\u201310 Students Per Batch" },
+                              { icon: "FaLaptop", value: "", valueName: "Live Remote Learning", description: "Interactive Online Classes from Anywhere" },
+                              { icon: "FaSackDollar", value: "", valueName: "75\u201390% Course Discounts", description: "Premium Design Education at Affordable Fees" },
+                              { icon: "FaHandshake", value: "", valueName: "Lifetime Mentorship & Guidance", description: "Continuous Career Support Beyond Course Completion" },
+                              { icon: "FaTrophy", value: "", valueName: "IIT/IIM-Level Learning, Affordable Fees", description: "High-Quality Learning Without the Premium Price Tag" },
+                              { icon: "FaEarthAmericas", value: "", valueName: "Real International Client Projects", description: "Work on Real-World Projects, Not Just Assumption-Based Capstones" }
+                         ]
                     },
                     philosophy: {
                          title: "Our Philosophy",

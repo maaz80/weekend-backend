@@ -333,6 +333,27 @@ router.delete("/locations/:id/items/:itemId", requireAdminForWrites, async (req,
 
 router.get("/location-items/:idOrSlug", makeExpressRoute(locationController.getLocationItemBySlug));
 
+router.get("/location-trainers", makeExpressRoute(locationController.getLocationTrainers));
+router.post("/location-trainers", requireAdminForWrites, upload.any(), makeExpressRoute(locationController.createLocationTrainer));
+router.put("/location-trainers/:trainerId", requireAdminForWrites, upload.any(), makeExpressRoute(locationController.updateLocationTrainer));
+router.delete("/location-trainers/:trainerId", requireAdminForWrites, makeExpressRoute(locationController.deleteLocationTrainer));
+router.put("/location-trainer-config", requireAdminForWrites, makeExpressRoute(locationController.updateLocationTrainerConfig));
+
+router.get("/location-key-details", makeExpressRoute(locationController.getLocationKeyDetailsTemplates));
+router.post("/location-key-details", requireAdminForWrites, makeExpressRoute(locationController.createLocationKeyDetailsTemplate));
+router.put("/location-key-details/:templateId", requireAdminForWrites, makeExpressRoute(locationController.updateLocationKeyDetailsTemplate));
+router.delete("/location-key-details/:templateId", requireAdminForWrites, makeExpressRoute(locationController.deleteLocationKeyDetailsTemplate));
+
+router.get("/location-curriculum", makeExpressRoute(locationController.getLocationCurriculumTemplates));
+router.post("/location-curriculum", requireAdminForWrites, upload.any(), makeExpressRoute(locationController.createLocationCurriculumTemplate));
+router.put("/location-curriculum/:templateId", requireAdminForWrites, upload.any(), makeExpressRoute(locationController.updateLocationCurriculumTemplate));
+router.delete("/location-curriculum/:templateId", requireAdminForWrites, makeExpressRoute(locationController.deleteLocationCurriculumTemplate));
+
+router.get("/location-editorial", makeExpressRoute(locationController.getLocationEditorialTemplates));
+router.post("/location-editorial", requireAdminForWrites, upload.any(), makeExpressRoute(locationController.createLocationEditorialTemplate));
+router.put("/location-editorial/:templateId", requireAdminForWrites, upload.any(), makeExpressRoute(locationController.updateLocationEditorialTemplate));
+router.delete("/location-editorial/:templateId", requireAdminForWrites, makeExpressRoute(locationController.deleteLocationEditorialTemplate));
+
 // 11. Navbar
 router.get("/navbar", makeExpressRoute(navbarController.getNavbar));
 router.put("/navbar", requireAdminForWrites, upload.any(), makeExpressRoute(navbarController.updateNavbar));

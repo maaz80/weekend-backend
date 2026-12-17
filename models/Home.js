@@ -57,10 +57,14 @@ const homeSchema = new mongoose.Schema({
           description: String
      },
      testimonials: {
+          badgeText: String,
           startheading: String,
           midheading: String,
           endheading: String,
-          description: String
+          description: String,
+          ratingScore: String,
+          ratingCountText: String,
+          googleReviewUrl: String
      },
      relatedBlogs: {
           title: String,
